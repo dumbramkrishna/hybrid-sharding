@@ -1,0 +1,65 @@
+{
+    "name": "@dumbramkrishna/hybrid-sharding",
+    "version": "0.1.0",
+    "description": "Run a seedcord gateway bot as clusters of shards with discord-hybrid-sharding",
+    "keywords": [
+        "seedcord",
+        "plugin",
+        "discord-bot",
+        "sharding",
+        "hybrid-sharding",
+        "cluster"
+    ],
+    "homepage": "https://github.com/dumbramkrishna/hybrid-sharding#readme",
+    "bugs": "https://github.com/dumbramkrishna/hybrid-sharding/issues",
+    "license": "MIT",
+    "author": "dumbramkrishna (https://github.com/dumbramkrishna)",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/dumbramkrishna/hybrid-sharding.git"
+    },
+    "type": "module",
+    "exports": {
+        ".": {
+            "types": "./dist/index.d.mts",
+            "default": "./dist/index.mjs"
+        },
+        "./manager": {
+            "types": "./dist/manager.d.mts",
+            "default": "./dist/manager.mjs"
+        }
+    },
+    "files": [
+        "dist"
+    ],
+    "publishConfig": {
+        "registry": "https://npm.pkg.github.com"
+    },
+    "engines": {
+        "node": "^24.22.1 || >=26.12.1"
+    },
+    "packageManager": "pnpm@12.30.1",
+    "scripts": {
+        "build": "tsdown src/index.ts src/manager.ts --format esm --dts",
+        "typecheck": "tsc",
+        "test": "pnpm run build && node --test --test-concurrency=4 \"test/*.test.mjs\"",
+        "prepack": "pnpm run build"
+    },
+    "peerDependencies": {
+        "@seedcord/gateway": "^1.0.0-rc.1",
+        "discord.js": "^14.29.0"
+    },
+    "dependencies": {
+        "discord-hybrid-sharding": "^3.0.1"
+    },
+    "devDependencies": {
+        "@discordjs/builders": "^1.16.0",
+        "@seedcord/gateway": "1.0.0-rc.1",
+        "@types/node": "^24",
+        "discord.js": "^14.29.0",
+        "envapt": "^9.2.0",
+        "tsdown": "^0.23.13",
+        "typescript": "^6.0.3",
+        "ws": "^8.18.0"
+    }
+}
