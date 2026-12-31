@@ -21,6 +21,8 @@ A **shard** is one connection to Discord that carries some of your servers. A **
 
 seedcord gives its login 10 seconds. discord.js only counts as logged in once every shard has connected, and Discord normally lets one shard connect every 5 seconds. The third shard starts at about 10 seconds, so it's too late.
 
+<LoginTimeline />
+
 A seedcord plugin can set how long its own `init()` takes, and `init()` runs before login. So the plugin connects the shards there:
 
 1. `init()` logs the discord.js client in and waits for every shard.

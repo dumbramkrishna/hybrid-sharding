@@ -192,7 +192,13 @@ importers:
       '@discordjs/builders':
         specifier: ^1.16.0
         version: 1.16.0
-      '@fontsource-variable/space-grotesk':
+      '@fontsource-variable/figtree':
+        specifier: ^6.0.0
+        version: 6.0.0
+      '@fontsource-variable/jetbrains-mono':
+        specifier: ^6.0.1
+        version: 6.0.1
+      '@fontsource/bagel-fat-one':
         specifier: ^6.0.1
         version: 6.0.1
       '@seedcord/gateway':
@@ -526,8 +532,14 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@fontsource-variable/space-grotesk@6.0.1':
-    resolution: {integrity: sha512-Ao3YgLXRRPgzwOa57VNGdGcLIoc/bIf8AGRt70Tz3+YoWTKUZAY1540aO3QkX5L5Yj345ze+1vh4AkQS8LimxA==}
+  '@fontsource-variable/figtree@6.0.0':
+    resolution: {integrity: sha512-fJjZUuNjKa3b/zyJzZC6+47M28sVtfJbaQjHziDSazPwhd+YpV9M967ygkPwVSvm6KHoZWBLG1aOruprrYh2Iw==}
+
+  '@fontsource-variable/jetbrains-mono@6.0.1':
+    resolution: {integrity: sha512-pEUszzkFWBr/FrxImOcZTdfCiTFD1iZZzgQUfz78UpTJdCBpvJvixxseHjzBzlwPRW31JtKlJ8xT7jCurnUqOg==}
+
+  '@fontsource/bagel-fat-one@6.0.1':
+    resolution: {integrity: sha512-xCZfeAQYPfZaJkfEWliBnusmTdk5YRwzoZc55MSagQuAQDxmrDN9qaFQFL0qYiIVEHpLpr1PfuVaAtuSF5zGiQ==}
 
   '@iconify-json/simple-icons@1.2.108':
     resolution: {integrity: sha512-aZDRhPQgRxPI+8DdTVjWl50D6Ui0utcbqgRpppZT7HH5L8qo3YnGMhAA8T7GIPhRPDQx+zfu+fkFeWvq+VtJtw==}
@@ -1913,7 +1925,11 @@ snapshots:
   '@esbuild/win32-x64@0.21.5':
     optional: true
 
-  '@fontsource-variable/space-grotesk@6.0.1': {}
+  '@fontsource-variable/figtree@6.0.0': {}
+
+  '@fontsource-variable/jetbrains-mono@6.0.1': {}
+
+  '@fontsource/bagel-fat-one@6.0.1': {}
 
   '@iconify-json/simple-icons@1.2.108':
     dependencies:

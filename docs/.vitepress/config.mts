@@ -12,11 +12,11 @@ export default defineConfig({
     cleanUrls: true,
     head: [['link', { rel: 'icon', type: 'image/svg+xml', href: '/hybrid-sharding/mark.svg' }]],
     transformHead: ({ pageData }) => linkPreview(pageData),
-    markdown: { theme: { light: 'vitesse-light', dark: 'vitesse-dark' } },
+    markdown: { theme: 'everforest-dark', container: { tipLabel: 'Tip', warningLabel: 'Careful' } },
     themeConfig: {
         logo: '/mark.svg',
         nav: [
-            { text: 'Guide', link: '/getting-started', activeMatch: '^/(?!options)' },
+            { text: 'Guide', link: '/getting-started', activeMatch: '^/(?!options)[a-z]' },
             { text: 'Options', link: '/options' },
             { text: 'seedcord', link: 'https://seedcord.org/guide/' }
         ],
@@ -42,7 +42,6 @@ export default defineConfig({
         socialLinks: [{ icon: 'github', link: repo }],
         search: { provider: 'local' },
         outline: { level: [2, 3], label: 'On this page' },
-        editLink: { pattern: `${repo}/edit/main/docs/:path`, text: 'Edit this page on GitHub' },
-        footer: { message: "MIT licensed. A community plugin that isn't affiliated with seedcord." }
+        editLink: { pattern: `${repo}/edit/main/docs/:path`, text: 'Edit this page on GitHub' }
     }
 });

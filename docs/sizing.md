@@ -6,7 +6,7 @@ description: "Work out how many shards and clusters your bot needs, with a small
 
 Decide how many shards each cluster runs. For most bots, 8 is a fine place to start.
 
-<ShardCalculator />
+<SizeCalculator />
 
 This assumes one shard per 1,000 servers, which is about what Discord recommends. With `totalShards: 'auto'`, the manager asks Discord for the real number.
 

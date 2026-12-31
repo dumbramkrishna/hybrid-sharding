@@ -1,31 +1,90 @@
 ---
-layout: home
+layout: page
+sidebar: false
+title: hybrid sharding
+titleTemplate: Shards and clusters for seedcord bots
 description: Run a seedcord Discord bot as clusters of shards, and grow past 2,500 servers without rewriting your handlers.
-hero:
-    name: Slice your bot
-    text: into clusters of shards.
-    tagline: Hybrid sharding for seedcord gateway bots. Run a few shards in each process, and grow past 2,500 servers without rewriting your handlers.
-    image:
-        src: /mark.svg
-        alt: A watermelon cut into six slices in two halves
-    actions:
-        - theme: brand
-          text: Get started
-          link: /getting-started
-        - theme: alt
-          text: How it works
-          link: /how-it-works
-features:
-    - title: As many shards as you need
-      details: seedcord's login has 10 seconds, which usually fits two shards. The plugin gives each cluster the time its shards take.
-      link: /sizing
-      linkText: Choose a size
-    - title: Ask every cluster at once
-      details: Run a typed function on all of them and get one result back from each. It works without clusters too.
-      link: /broadcasting
-      linkText: Talk to every cluster
-    - title: Clean stops
-      details: Every cluster finishes its work before it exits. If the manager crashes, its clusters stop themselves.
-      link: /production
-      linkText: Run in production
 ---
+
+<HomeHero />
+
+<div class="home vp-doc">
+
+<div class="row"><div>
+
+## Three shards don't fit
+
+seedcord gives a bot 10 seconds to log in. Discord normally lets one shard in every 5, so the third one misses it. The plugin gives each cluster the time its shards need.
+
+[See how it works](./how-it-works)
+
+</div><LoginTimeline /></div>
+
+<div class="row flip"><div>
+
+## Two lines in your bot
+
+Spread `shardOptions()` into your client options and attach the plugin. One small file, `cluster.mjs`, starts the clusters. Your handlers stay as they are.
+
+[Set it up](./getting-started)
+
+</div><div>
+
+::: code-group
+
+```ts [src/bot.ts]
+import {
+    HybridSharding,
+    shardOptions
+} from '@dumbramkrishna/hybrid-sharding';
+
+const seedcord = new Seedcord({
+    bot: {
+        clientOptions: {
+            intents: [GatewayIntentBits.Guilds],
+            ...shardOptions()
+        },
+        interactions: { path: './handlers' }
+    }
+});
+
+export default seedcord.attach('sharding', HybridSharding);
+```
+
+```js [cluster.mjs]
+import {
+    createClusterManager
+} from '@dumbramkrishna/hybrid-sharding/manager';
+
+const manager = createClusterManager('./dist/index.mjs', {
+    totalShards: 'auto',
+    shardsPerClusters: 8
+});
+await manager.spawn();
+```
+
+:::
+
+</div></div>
+
+<div class="row"><div>
+
+## Ask every cluster
+
+Each cluster only knows its own servers. Run a typed function on all of them, and get one answer from each. Without clusters it runs once, so `seedcord dev` keeps working.
+
+[Talk to every cluster](./broadcasting)
+
+</div><div>
+
+```ts
+const counts = await this.core.sharding.broadcastEval(
+    (client) => client.guilds.cache.size
+);
+// [2481, 2510, 2466], one per cluster
+const servers = counts.reduce((sum, count) => sum + count, 0);
+```
+
+</div></div>
+
+</div>

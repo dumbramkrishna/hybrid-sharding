@@ -58,7 +58,9 @@
     },
     "devDependencies": {
         "@discordjs/builders": "^1.16.0",
-        "@fontsource-variable/space-grotesk": "^6.0.1",
+        "@fontsource-variable/figtree": "^6.0.0",
+        "@fontsource-variable/jetbrains-mono": "^6.0.1",
+        "@fontsource/bagel-fat-one": "^6.0.1",
         "@seedcord/gateway": "1.0.0",
         "@types/node": "^24",
         "discord-component-embed": "^1.2.0",
