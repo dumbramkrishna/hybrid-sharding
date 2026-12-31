@@ -7,6 +7,7 @@
 
 <div align="center">
   <h3>Slice your seedcord bot into clusters of shards</h3>
+  <a href="https://dumbramkrishna.github.io/hybrid-sharding/">Docs</a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="#talk-to-every-cluster">Usage</a> ·
   <a href="#options">Options</a> ·
@@ -17,7 +18,7 @@
 
 <div align="center">
 
-[![CI](https://github.com/dumbramkrishna/hybrid-sharding/actions/workflows/ci.yml/badge.svg)](https://github.com/dumbramkrishna/hybrid-sharding/actions/workflows/ci.yml) [![seedcord](https://img.shields.io/badge/seedcord-1.0.0--rc.1-c8341f?style=flat-square&labelColor=1f1f1f)](https://seedcord.org) [![node](https://img.shields.io/badge/node-24%20%7C%2026-4d7d33?style=flat-square&labelColor=1f1f1f)](https://nodejs.org) [![license](https://img.shields.io/badge/license-MIT-f8f6e8?style=flat-square&labelColor=1f1f1f)](LICENSE)
+[![CI](https://github.com/dumbramkrishna/hybrid-sharding/actions/workflows/ci.yml/badge.svg)](https://github.com/dumbramkrishna/hybrid-sharding/actions/workflows/ci.yml) [![seedcord](https://img.shields.io/badge/seedcord-1.x-c8341f?style=flat-square&labelColor=1f1f1f)](https://seedcord.org) [![node](https://img.shields.io/badge/node-24%20%7C%2026-4d7d33?style=flat-square&labelColor=1f1f1f)](https://nodejs.org) [![license](https://img.shields.io/badge/license-MIT-f8f6e8?style=flat-square&labelColor=1f1f1f)](LICENSE)
 
 </div>
 
@@ -33,7 +34,7 @@ flowchart LR
     B --> S3([shard 3]) & S4([shard 4]) & S5([shard 5])
 ```
 
-- **Any number of shards per cluster.** On its own, seedcord 1.0.0-rc.1 stops a process whose shards take over 10 seconds to connect, which usually means three or more.
+- **Any number of shards per cluster.** On its own, seedcord stops a process whose shards take over 10 seconds to connect, which usually means three or more.
 - **Ask every cluster at once.** `broadcastEval` is typed, and it also works when you run the bot without clusters.
 - **Clean shutdowns.** Each cluster finishes its work before it stops, even if the manager crashes.
 - **Same bot in development.** `seedcord dev` runs it as one normal process.
@@ -58,7 +59,7 @@ Then add this line to an `.npmrc` next to your bot's `package.json`:
 pnpm add @dumbramkrishna/hybrid-sharding
 ```
 
-You need a bot on `@seedcord/gateway` 1.0.0-rc.1 or later with discord.js 14, running on Node. `@seedcord/http` bots don't have shards.
+You need a bot on `@seedcord/gateway` 1.0 or later with discord.js 14, running on Node. `@seedcord/http` bots don't have shards.
 
 ## Quick start
 

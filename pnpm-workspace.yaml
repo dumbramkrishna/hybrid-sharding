@@ -1,0 +1,11 @@
+allowBuilds:
+  esbuild: false
+minimumReleaseAgeExclude:
+  - '@seedcord/core@1.0.0'
+  - '@seedcord/custom-id@1.0.0'
+  - '@seedcord/errors@1.0.0'
+  - '@seedcord/event-emitter@1.0.0'
+  - '@seedcord/gateway@1.0.0'
+  - '@seedcord/logger@1.0.0'
+  - '@seedcord/types@1.0.0'
+  - '@seedcord/utils@1.0.0'

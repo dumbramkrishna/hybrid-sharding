@@ -5,7 +5,7 @@ import type { Client } from 'discord.js';
 /**
  * Connects the client's shards before seedcord logs in.
  *
- * seedcord 1.0.0-rc.1 gives its login 10 seconds and has no setting for it. discord.js is only ready
+ * seedcord 1.0 gives its login 10 seconds and has no setting for it. discord.js is only ready
  * once every shard has connected, and Discord normally lets one shard identify every 5 seconds, so a
  * cluster of three shards could never start. A plugin's `init()` can take as long as it asks for, so the
  * shards connect there.

@@ -12,7 +12,8 @@ const bot = new Seedcord({
             ...(SPREAD === 'on' ? shardOptions() : {})
         }
     },
-    server: { port: false }
+    server: { port: false },
+    logger: { file: false }
 });
 if (PLUGIN === 'on') bot.attach('sharding', HybridSharding, JSON.parse(PLUGIN_OPTIONS));
 
