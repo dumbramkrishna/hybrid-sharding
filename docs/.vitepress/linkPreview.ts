@@ -1,10 +1,11 @@
-import { ActionRow, Container, h, LinkButton, Section, TextDisplay, Thumbnail, toComponentEmbedJson } from 'discord-component-embed';
+import { existsSync } from 'node:fs';
+
+import { ActionRow, Container, h, LinkButton, MediaGallery, MediaGalleryItem, TextDisplay, toComponentEmbedJson } from 'discord-component-embed';
 
 import type { HeadConfig, PageData } from 'vitepress';
 
 const site = 'https://dumbramkrishna.github.io/hybrid-sharding/';
 const repo = 'https://github.com/dumbramkrishna/hybrid-sharding';
-const alt = 'A watermelon cut into six slices in two halves';
 
 /** What a link to this page looks like when someone shares it: a card on Discord, Open Graph elsewhere. */
 export function linkPreview({ relativePath, title, description }: PageData): HeadConfig[] {
@@ -12,6 +13,11 @@ export function linkPreview({ relativePath, title, description }: PageData): Hea
     const home = relativePath === 'index.md';
     const url = home ? site : site + relativePath.replace(/\.md$/, '');
     const name = home ? 'hybrid sharding' : title;
+
+    // Each page has its own banner in public/og. A page without one gets the home banner.
+    const ownBanner = `og/${relativePath.replace(/\.md$/, '.png')}`;
+    const banner = site + (existsSync(new URL(`../public/${ownBanner}`, import.meta.url)) ? ownBanner : 'og.png');
+    const alt = `${name}, next to a watermelon cut into six slices`;
 
     const buttons = home
         ? [
@@ -23,12 +29,9 @@ export function linkPreview({ relativePath, title, description }: PageData): Hea
     const card = h(
         Container,
         { accentColor: 0xf24e35 },
-        h(
-            Section,
-            { accessory: h(Thumbnail, { url: `${site}mark.png`, description: alt }) },
-            h(TextDisplay, null, `# [${name}](${url})\n${description}`),
-            h(TextDisplay, null, home ? '-# A community plugin for seedcord' : '-# hybrid sharding for seedcord')
-        ),
+        h(MediaGallery, null, h(MediaGalleryItem, { url: banner, description: alt })),
+        h(TextDisplay, null, `## [${name}](${url})\n${description}`),
+        h(TextDisplay, null, home ? '-# A community plugin for seedcord' : '-# hybrid sharding for seedcord'),
         h(ActionRow, null, ...buttons)
     );
 
@@ -40,7 +43,7 @@ export function linkPreview({ relativePath, title, description }: PageData): Hea
         property('og:title', name),
         property('og:description', description),
         property('og:url', url),
-        property('og:image', `${site}og.png`),
+        property('og:image', banner),
         property('og:image:width', '1200'),
         property('og:image:height', '630'),
         property('og:image:alt', alt),
