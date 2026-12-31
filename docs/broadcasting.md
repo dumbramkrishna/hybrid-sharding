@@ -1,3 +1,7 @@
+---
+description: "Run a typed function on every cluster of your bot and get one result back from each."
+---
+
 # Talking to every cluster
 
 Each cluster only knows its own servers. To get an answer for the whole bot, ask all of them with `broadcastEval()`.

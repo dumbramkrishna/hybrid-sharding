@@ -1,3 +1,7 @@
+---
+description: "Work out how many shards and clusters your bot needs, with a small calculator."
+---
+
 # Choosing a size
 
 Decide how many shards each cluster runs. For most bots, 8 is a fine place to start.

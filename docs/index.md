@@ -1,5 +1,6 @@
 ---
 layout: home
+description: Run a seedcord Discord bot as clusters of shards, and grow past 2,500 servers without rewriting your handlers.
 hero:
     name: Slice your bot
     text: into clusters of shards.

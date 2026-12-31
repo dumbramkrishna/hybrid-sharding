@@ -1,3 +1,7 @@
+---
+description: "Fix the errors you might see while setting up or running clusters."
+---
+
 # Troubleshooting
 
 Find the message you're seeing.

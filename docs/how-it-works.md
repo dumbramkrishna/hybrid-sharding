@@ -1,3 +1,7 @@
+---
+description: "See how the plugin gets past seedcord's login limit and stops every cluster cleanly."
+---
+
 # How it works
 
 You don't need this page to use the plugin. It explains what happens when your clusters start and stop.

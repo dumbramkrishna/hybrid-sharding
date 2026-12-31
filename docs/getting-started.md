@@ -1,3 +1,7 @@
+---
+description: "Set up hybrid sharding in a seedcord bot with two lines in bot.ts and one manager file."
+---
+
 # Getting started
 
 Turn a seedcord bot into one that runs as several clusters. It takes two lines in `bot.ts` and one new file.

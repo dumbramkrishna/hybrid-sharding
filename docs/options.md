@@ -1,3 +1,7 @@
+---
+description: "Every option of the HybridSharding plugin and the cluster manager, with its default."
+---
+
 # Options
 
 ## Plugin

@@ -46,6 +46,7 @@
         "prepack": "pnpm run build",
         "docs:dev": "vitepress dev docs",
         "docs:build": "vitepress build docs",
+        "docs:check": "discord-component-embed check docs/.vitepress/dist/[!4]*.html",
         "docs:preview": "vitepress preview docs"
     },
     "peerDependencies": {
@@ -60,6 +61,7 @@
         "@fontsource-variable/space-grotesk": "^6.0.1",
         "@seedcord/gateway": "1.0.0",
         "@types/node": "^24",
+        "discord-component-embed": "^1.2.0",
         "discord.js": "^14.29.0",
         "envapt": "^9.2.0",
         "tsdown": "^0.23.13",

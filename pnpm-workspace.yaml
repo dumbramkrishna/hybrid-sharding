@@ -9,3 +9,4 @@ minimumReleaseAgeExclude:
   - '@seedcord/logger@1.0.0'
   - '@seedcord/types@1.0.0'
   - '@seedcord/utils@1.0.0'
+  - discord-component-embed@1.2.0

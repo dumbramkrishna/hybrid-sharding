@@ -1,3 +1,7 @@
+---
+description: "Handle cron jobs, shared data, ports, shutdowns, and crashes once your bot runs as clusters."
+---
+
 # Running in production
 
 Every cluster runs your whole bot. Most code doesn't care, but a few things change once there's more than one.

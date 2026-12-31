@@ -1,5 +1,7 @@
 import { defineConfig } from 'vitepress';
 
+import { linkPreview } from './linkPreview';
+
 const repo = 'https://github.com/dumbramkrishna/hybrid-sharding';
 
 export default defineConfig({
@@ -9,6 +11,7 @@ export default defineConfig({
     description: 'Run a seedcord Discord bot as clusters of shards.',
     cleanUrls: true,
     head: [['link', { rel: 'icon', type: 'image/svg+xml', href: '/hybrid-sharding/mark.svg' }]],
+    transformHead: ({ pageData }) => linkPreview(pageData),
     markdown: { theme: { light: 'vitesse-light', dark: 'vitesse-dark' } },
     themeConfig: {
         logo: '/mark.svg',
