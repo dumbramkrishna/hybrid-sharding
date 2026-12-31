@@ -1,0 +1,12 @@
+{
+    "compilerOptions": {
+        "strict": true,
+        "module": "esnext",
+        "moduleResolution": "bundler",
+        "target": "ES2022",
+        "lib": ["ESNext", "DOM"],
+        "skipLibCheck": true,
+        "noEmit": true
+    },
+    "include": [".vitepress/**/*"]
+}
