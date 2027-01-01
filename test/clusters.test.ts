@@ -53,6 +53,14 @@ describe('hybrid sharding', { concurrency: true }, () => {
         await run.until('the orphan to stop', () => run.discord.open.size === 0);
     });
 
+    test('a cluster whose manager dies while it logs in connects no more shards', async (t) => {
+        const run = await launch(t, 'manager', { SHARDS: '3', PER_CLUSTER: '3' });
+        await run.until('the first login', () => run.discord.identifies.length === 1);
+        run.child.kill('SIGKILL');
+        await run.until('the orphan to stop', () => run.seen('stopped').length === 1 && run.discord.open.size === 0);
+        assert.equal(run.discord.identifies.length, 1);
+    });
+
     test('forgetting shardOptions() stops the cluster before login', async (t) => {
         const run = await launch(t, 'manager', { SHARDS: '2', PER_CLUSTER: '2', SPREAD: 'off', RESPAWN: 'off' });
         await run.until('the failure', () => run.seen('failed').length === 1);

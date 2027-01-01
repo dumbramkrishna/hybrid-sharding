@@ -14,9 +14,15 @@ import type { Client } from 'discord.js';
  * Until seedcord calls `client.login()`, the client holds back every event it would emit. That call
  * then emits them in order and returns, so seedcord sees a normal, fast login and misses nothing.
  *
- * With `standby`, the login only emits what seedcord needs to start. The gate keeps the rest.
+ * It gives up when `stop` aborts. With `standby`, the login only emits what seedcord needs to start. The gate keeps the rest.
  */
-export async function connectEarly(client: Client, gate: EventGate, token: string, timeout: number, standby: boolean): Promise<void> {
+export async function connectEarly(
+    client: Client,
+    gate: EventGate,
+    token: string,
+    { timeout, standby, stop }: { timeout: number; standby: boolean; stop: AbortSignal }
+): Promise<void> {
+    stop.throwIfAborted();
     const held: unknown[][] = [];
     const ready = Promise.withResolvers<void>();
 
@@ -38,6 +44,8 @@ export async function connectEarly(client: Client, gate: EventGate, token: strin
     const timer = setTimeout(() => {
         ready.reject(new Error(`This cluster's shards didn't connect within ${timeout}ms. Raise loginTimeout if they need longer.`));
     }, timeout);
+    const onStop = (): void => ready.reject(stop.reason);
+    stop.addEventListener('abort', onStop);
     try {
         await Promise.all([login(token), ready.promise]);
     } catch (error) {
@@ -47,5 +55,6 @@ export async function connectEarly(client: Client, gate: EventGate, token: strin
         throw error;
     } finally {
         clearTimeout(timer);
+        stop.removeEventListener('abort', onStop);
     }
 }

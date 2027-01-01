@@ -27,6 +27,9 @@ export interface BroadcastOptions<TContext> {
     timeout?: number;
 }
 
+/** The signals that start seedcord's shutdown. */
+const STOP_SIGNALS = ['SIGTERM', 'SIGINT'] as const;
+
 /** Connects a seedcord gateway bot to the discord-hybrid-sharding manager that started it. */
 export class HybridSharding extends Plugin {
     /** This process's cluster, or `null` when no cluster manager started it. */
@@ -37,7 +40,9 @@ export class HybridSharding extends Plugin {
     readonly #isReplacement = process.env[STANDBY_ENV] !== undefined;
     /** False while this process waits to replace a cluster, and once another one replaced it. */
     #active = !this.#isReplacement;
-    readonly #go = Promise.withResolvers<{ handled: string[]; since: number }>();
+    readonly #go = Promise.withResolvers<{ handled: string[]; since: number } | null>();
+    /** Aborts when this process has to stop before it finished starting. seedcord waits for that first. */
+    readonly #stop = new AbortController();
     readonly #loginTimeout: number;
 
     public constructor(host: CoreBase, options: HybridShardingOptions = {}) {
@@ -93,6 +98,7 @@ export class HybridSharding extends Plugin {
         const { client, botToken } = this.core.bot;
         this.#gate = new EventGate(client);
         if (process.env[WATCH_ENV] !== undefined) this.#gate.watch();
+        for (const signal of STOP_SIGNALS) process.on(signal, this.#stopStarting);
         process.on('message', this.#onMessage);
         process.once('disconnect', this.#onManagerGone);
         if (!process.connected) this.#onManagerGone();
@@ -101,8 +107,13 @@ export class HybridSharding extends Plugin {
         this.logger.info(`Connecting cluster ${id + 1} of ${count} with shards ${shards.join(', ')}`);
         this.#client = new ClusterClient<Client>(client);
         try {
-            await connectEarly(client, this.#gate, botToken, this.#loginTimeout, this.#isReplacement);
+            await connectEarly(client, this.#gate, botToken, {
+                timeout: this.#loginTimeout,
+                standby: this.#isReplacement,
+                stop: this.#stop.signal
+            });
         } catch (error) {
+            this.#ignoreSignals();
             this.#ignoreManager();
             throw error;
         }
@@ -111,15 +122,30 @@ export class HybridSharding extends Plugin {
     public override async ready(): Promise<void> {
         if (this.#gate && this.#isReplacement) {
             tell({ hybridSharding: 'standby' });
-            const { handled, since } = await this.#go.promise;
+            const go = await this.#go.promise;
+            // Stopping, so the events it kept stay with the old cluster.
+            if (!go) return;
             this.#active = true;
-            this.#gate.take(handled, since);
+            this.#gate.take(go.handled, go.since);
         }
+        this.#ignoreSignals();
         this.#client?.triggerReady();
     }
 
     public override async dispose(): Promise<void> {
+        this.#ignoreSignals();
         this.#ignoreManager();
+    }
+
+    readonly #stopStarting = (): void => {
+        // seedcord lets a second signal stop the process at once, and a listener left here would prevent that.
+        this.#ignoreSignals();
+        this.#stop.abort(new Error('This cluster was told to stop while it was starting.'));
+        this.#go.resolve(null);
+    };
+
+    #ignoreSignals(): void {
+        for (const signal of STOP_SIGNALS) process.off(signal, this.#stopStarting);
     }
 
     #ignoreManager(): void {
@@ -149,6 +175,7 @@ export class HybridSharding extends Plugin {
     // Without this, a crashed manager leaves its clusters connected next to the ones that replace them.
     readonly #onManagerGone = (): void => {
         this.logger.error('The cluster manager is gone, so this cluster is shutting down.');
+        this.#stopStarting();
         // seedcord's own SIGTERM listener runs the coordinated shutdown.
         if (!process.emit('SIGTERM', 'SIGTERM')) process.exit(1);
     };

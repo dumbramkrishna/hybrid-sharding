@@ -11,7 +11,7 @@ import type { TestDiscord } from './testDiscord.ts';
 
 type Run = Awaited<ReturnType<typeof launch>>;
 
-/** Keeps running commands on every shard. `stop()` resolves with them once their answers had time to arrive. */
+/** Keeps running commands on every shard. `stop()` resolves with them once no more answers arrive. */
 function startCommands(discord: TestDiscord, shards: number) {
     const ids: string[] = [];
     let next = 0;
@@ -22,7 +22,12 @@ function startCommands(discord: TestDiscord, shards: number) {
         ids,
         async stop(): Promise<string[]> {
             clearInterval(timer);
-            await sleep(1500);
+            const answered = (): number => ids.reduce((sum, id) => sum + discord.answers.get(id)!.length, 0);
+            let before: number;
+            do {
+                before = answered();
+                await sleep(1500);
+            } while (answered() > before);
             return ids;
         }
     };
@@ -187,15 +192,26 @@ describe('rolling reload', { concurrency: true }, () => {
         assert.equal(run.discord.identifies.length, 2);
     });
 
-    test('stopping the manager during a reload leaves nothing running', async (t) => {
-        const run = await launchClusters(t, 2);
-        run.child.send({});
-        await run.until('a replacement to log in', () => run.discord.identifies.length === 3);
-        run.child.kill('SIGTERM');
-        assert.deepEqual(await run.exited, [0, null]);
-        assert.equal(run.discord.open.size, 0, run.output());
-        assert.ok(run.seen('clientReady').every(({ pid }) => !isRunning(pid)));
-    });
+    for (const [when, event] of [['logs in', 'login'], ['waits for the handover', 'clientReady']] as const) {
+        for (const signal of ['SIGTERM', 'SIGKILL'] as const) {
+            test(`${signal} to the manager while a replacement ${when} stops every cluster cleanly`, async (t) => {
+                // With 3 shards a replacement takes 10 seconds to log in.
+                const run = await launchClusters(t, 1, {}, {}, event === 'login' ? 3 : 1);
+                const logins = run.discord.identifies.length;
+                run.child.send({});
+                await run.until('the replacement', () =>
+                    event === 'login' ? run.discord.identifies.length > logins : run.seen('clientReady').length === 2
+                );
+                await sleep(500);
+                run.child.kill(signal);
+                await run.exited;
+                await run.until('both clusters to stop', () => run.seen('stopped').length === 2);
+                await run.until('their shards to close', () => run.discord.open.size === 0);
+                assert.doesNotMatch(run.output(), /Shutdown deadline/);
+                if (event === 'login') assert.equal(run.discord.identifies.length, logins + 1, 'no more shards logged in');
+            });
+        }
+    }
 
     // A second signal makes seedcord stop at once, which loses the commands it's still working on.
     test('stopping the manager while an old cluster shuts down signals that one only once', async (t) => {
