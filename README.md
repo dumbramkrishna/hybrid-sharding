@@ -11,6 +11,7 @@
   <a href="#quick-start">Quick start</a> ·
   <a href="#talk-to-every-cluster">Usage</a> ·
   <a href="#options">Options</a> ·
+  <a href="https://dumbramkrishna.github.io/hybrid-sharding/changelog">Changelog</a> ·
   <a href="https://seedcord.org/guide/">seedcord guide</a>
 </div>
 
@@ -166,7 +167,7 @@ pnpm seedcord build
 kill -USR2 <manager pid>
 ```
 
-Each cluster gets a replacement that connects first and then takes over. If a replacement can't start, its old cluster keeps running and the reload stops. [Read what a reload needs and what it doesn't keep](https://dumbramkrishna.github.io/hybrid-sharding/production#updating-without-downtime).
+Each cluster gets a replacement that connects first and then takes over. If a replacement can't start, its old cluster keeps running and the reload stops. [Read what a reload needs and what it doesn't keep](https://dumbramkrishna.github.io/hybrid-sharding/updating).
 
 ## What to watch for
 

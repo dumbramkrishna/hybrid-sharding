@@ -43,6 +43,8 @@ During a reload, the old cluster and its replacement are connected to the same s
 
 Commands and messages are matched by their id, and other events by their content. An old cluster that doesn't answer within 5 seconds is frozen, so the manager kills it.
 
+If the old cluster crashes before the handover, nobody knows which events it finished. The replacement then only handles those from after the crash, so that nothing runs twice.
+
 ## Stopping once
 
 seedcord shuts down cleanly on the first signal, and a second one kills it halfway. Pressing Ctrl+C normally signals every process in the terminal, and the manager would then signal its clusters again.

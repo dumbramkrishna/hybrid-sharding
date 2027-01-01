@@ -87,4 +87,25 @@ const servers = counts.reduce((sum, count) => sum + count, 0);
 
 </div></div>
 
+<div class="row flip"><div>
+
+## Update while it's online
+
+Clusters are replaced one at a time, and each old one keeps answering until the new one takes over. If the new version can't start, the old one stays.
+
+[Update without downtime](./updating)
+
+</div><div>
+
+```sh
+pnpm seedcord build
+kill -USR2 <manager pid>
+
+# Cluster 0 is ready
+# Cluster 1 is ready
+# Cluster 2 is ready
+```
+
+</div></div>
+
 </div>

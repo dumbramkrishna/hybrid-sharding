@@ -28,7 +28,19 @@ Two clusters are listening on the same port. Set it with `clusterPort()`, as in 
 
 ## Cluster … wasn't replaced, and the old one keeps running
 
-The new version couldn't start, so the reload stopped. The rest of the message says why, and the new cluster's own log has the details. Often it's the port, as above, or an error in the new code. Your bot is still online, so fix it, build, and [reload](./production#updating-without-downtime) again.
+The new version couldn't start, so the reload stopped. The rest of the message says why, and the new cluster's own log has the details. Often it's the port, as above, or an error in the new code. Your bot is still online, so fix it, build, and [reload](./updating) again.
+
+## Some clusters are still starting
+
+A reload needs every cluster to be ready. Wait until the manager has logged all of them. If one never gets ready, its own log says why.
+
+## A reload needs … logins, and Discord allows … more today
+
+Discord limits how often a bot can log in, normally to 1,000 times a day, and resets the token of a bot that goes over. Wait until tomorrow, and check whether a cluster keeps crashing, because every restart uses logins too.
+
+## This cluster was told to stop while it was starting
+
+You stopped the manager, or it crashed, before this cluster had finished logging in. If you stopped it, you can ignore this. Otherwise look for the manager's own error.
 
 ## A variable is not defined in broadcastEval
 

@@ -16,8 +16,9 @@ export default defineConfig({
     themeConfig: {
         logo: '/mark.svg',
         nav: [
-            { text: 'Guide', link: '/getting-started', activeMatch: '^/(?!options)[a-z]' },
+            { text: 'Guide', link: '/getting-started', activeMatch: '^/(?!options|changelog)[a-z]' },
             { text: 'Options', link: '/options' },
+            { text: 'Changelog', link: '/changelog' },
             { text: 'seedcord', link: 'https://seedcord.org/guide/' }
         ],
         sidebar: [
@@ -27,7 +28,8 @@ export default defineConfig({
                     { text: 'Getting started', link: '/getting-started' },
                     { text: 'Talking to every cluster', link: '/broadcasting' },
                     { text: 'Choosing a size', link: '/sizing' },
-                    { text: 'Running in production', link: '/production' }
+                    { text: 'Running in production', link: '/production' },
+                    { text: 'Updating without downtime', link: '/updating' }
                 ]
             },
             {
@@ -35,7 +37,8 @@ export default defineConfig({
                 items: [
                     { text: 'Options', link: '/options' },
                     { text: 'Troubleshooting', link: '/troubleshooting' },
-                    { text: 'How it works', link: '/how-it-works' }
+                    { text: 'How it works', link: '/how-it-works' },
+                    { text: 'Changelog', link: '/changelog' }
                 ]
             }
         ],

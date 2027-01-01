@@ -36,3 +36,25 @@ const manager = createClusterManager('./dist/index.mjs', {
 :::
 
 If you set `totalClusters` instead, the shards are split evenly between that many clusters.
+
+## Use less memory
+
+discord.js keeps the last 200 messages of every channel. If your bot doesn't read old messages, keep fewer:
+
+::: code-group
+
+```ts [src/bot.ts]
+import { GatewayIntentBits, Options } from 'discord.js';
+
+clientOptions: {
+    intents: [GatewayIntentBits.Guilds],
+    makeCache: Options.cacheWithLimits({ ...Options.DefaultMakeCacheSettings, MessageManager: 1 }),
+    ...shardOptions()
+}
+```
+
+:::
+
+In our test with 80,000 messages, that took one process from 256 MB to 95 MB. Commands used about 30% more CPU.
+
+discord.js only tells you about edits and deletes of messages it still has, unless you turn on [partials](https://discordjs.guide/legacy/popular-topics/partials). Bots without the `GuildMessages` or `DirectMessages` intent don't get messages, so this changes nothing for them.

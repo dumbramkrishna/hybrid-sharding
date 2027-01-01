@@ -30,9 +30,9 @@ seedcord.attach('sharding', HybridSharding, { loginTimeout: 60_000 });
 
 Keep `shutdownTimeout` at least 3 seconds above your bot's `lifecycle.shutdownDeadline`, because seedcord flushes its logs after that deadline.
 
-### `manager.reload(options)`
+### `manager.reload(options)` {#manager-reload-options}
 
-Replaces every cluster with one that runs the code on disk, [without downtime](./production#updating-without-downtime). It resolves once all of them are replaced, and rejects if a replacement can't start.
+Replaces every cluster with one that runs the code on disk, [without downtime](./updating). It resolves once all of them are replaced, and rejects if a replacement can't start.
 
 | option | default | what it sets |
 | --- | --- | --- |

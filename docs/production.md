@@ -1,5 +1,5 @@
 ---
-description: "Update without downtime, and handle cron jobs, shared data, ports, and crashes once your bot runs as clusters."
+description: "Handle cron jobs, shared data, ports, systemd, Docker, and crashes once your bot runs as clusters."
 ---
 
 # Running in production
@@ -26,43 +26,57 @@ Set a driver with shared storage, like Redis. To keep counts exact when two clus
 
 Clusters on one machine can't share a port. With `clusterPort(3000)` from the [setup](./getting-started#attach-the-plugin), cluster 0 answers its health check on 3000, cluster 1 on 3001, and so on.
 
-During a reload, a cluster and its replacement run side by side, so the replacement needs a port of its own. With 4 clusters, cluster 0 moves from 3000 to 3004, and the next reload moves it back. Keep twice as many ports free as you have clusters, and let your health checks try both.
-
-::: warning
-If you set the port yourself, like `3000 + id`, every reload fails because the port is still taken. Use `clusterPort()`.
-:::
+During a [reload](./updating), a cluster and its replacement run side by side, so the replacement needs a port of its own. With 4 clusters, cluster 0 moves from 3000 to 3004, and the next reload moves it back. Keep twice as many ports free as you have clusters, and let your health checks try both.
 
 ## Updating without downtime
 
-Build the new version, then tell the manager to reload:
-
-```sh
-pnpm seedcord build
-kill -USR2 <manager pid>
-```
-
-Windows doesn't have that signal. There, or to start a reload from your own code, call `await manager.reload()` in the manager.
-
-Clusters are replaced one at a time. Each replacement connects and starts while the old cluster keeps answering, then takes over, and the old one finishes its work and stops. Commands and messages are handled once, by one of the two.
-
-If a replacement can't start, the reload stops there. Its old cluster and the ones after it keep running the old version, and the clusters before it already run the new one. Fix the problem and reload again.
-
-Before you rely on it:
-
-- **Memory.** You need room for one more cluster while a reload runs.
-- **Logins.** A reload logs in every shard again, and Discord normally allows 1,000 logins a day. The manager checks first and won't start a reload that needs more than you have left.
-- **What's in memory is lost**, as in any restart. That includes cooldowns without a shared driver, open collectors, and voice connections.
-- **Both versions run for a while**, so a database change has to work with the old one too.
-- **Timers.** A cron job can run in both clusters while they overlap. `isPrimary` is only true in one of them.
-- **The manager itself isn't replaced.** Changing `cluster.mjs`, the number of shards, or the plugin's version needs a full restart.
+Build your bot and send the manager SIGUSR2. It replaces the clusters one at a time while the others keep working. [See how to reload](./updating).
 
 ## Stopping
 
 Send SIGTERM or SIGINT to the manager only. It tells each cluster to stop once, waits for seedcord's normal shutdown, and exits. If the manager crashes, its clusters notice and shut themselves down.
 
-::: tip Docker
-`docker stop` kills a container after 10 seconds, but a cluster may need up to 28. Give it longer with `docker stop -t 35`, or lower [`lifecycle.shutdownDeadline`](https://seedcord.org/guide/plugins/lifecycle/#the-shutdown-deadline) in your bot's config.
+A cluster that gets a second signal stops at once, without finishing its work. Make sure nothing else signals the clusters, as below.
+
+## systemd
+
+::: code-group
+
+```ini [/etc/systemd/system/my-bot.service]
+[Unit]
+Description=My Discord bot
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=bot
+WorkingDirectory=/srv/my-bot
+ExecStart=/usr/bin/node --env-file=.env cluster.mjs
+ExecReload=/bin/kill -USR2 $MAINPID
+KillMode=mixed
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
+```
+
 :::
+
+`KillMode=mixed` matters. By default, systemd signals the clusters as well as the manager, so a cluster can get two signals and lose the commands it's working on.
+
+With `ExecReload`, `systemctl reload my-bot` starts a [rolling reload](./updating). It returns right away, so follow the reload with `journalctl -fu my-bot`.
+
+## Docker
+
+Start the manager directly, so that it gets the signal and not a shell or a package manager:
+
+```dockerfile
+CMD ["node", "cluster.mjs"]
+```
+
+`docker stop` kills a container after 10 seconds, but a cluster may need up to 28. Give it longer with `docker stop -t 35`, or lower [`lifecycle.shutdownDeadline`](https://seedcord.org/guide/plugins/lifecycle/#the-shutdown-deadline) in your bot's config.
+
+A new image needs a new container, so a rolling reload can't bring one in.
 
 ## Crashes
 
