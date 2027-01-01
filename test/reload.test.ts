@@ -16,6 +16,8 @@ function startCommands(discord: TestDiscord, shards: number) {
     const ids: string[] = [];
     let next = 0;
     const timer = setInterval(() => ids.push(discord.ping(next++ % shards)), 10);
+    // A test that fails doesn't stop it.
+    timer.unref();
     return {
         ids,
         async stop(): Promise<string[]> {
@@ -112,6 +114,52 @@ describe('rolling reload', { concurrency: true }, () => {
         assertAnsweredOnce(run, await commands.stop());
         assert.ok(!isRunning(first!.pid));
     });
+
+    for (const frozen of [false, true]) {
+        test(`a replacement that dies while ${frozen ? 'a frozen' : 'the old'} cluster lets go doesn't leave the shards offline`, async (t) => {
+            const run = await launchClusters(t, 1);
+            run.child.send({});
+            await run.until('the replacement', () => run.seen('clientReady').length === 2);
+            const [old, replacement] = run.seen('clientReady').map(({ pid }) => pid);
+            // Stopped, the old cluster can't answer before the replacement is dead.
+            process.kill(old!, 'SIGSTOP');
+            await sleep(3500);
+            process.kill(replacement!, 'SIGKILL');
+            await sleep(200);
+            if (!frozen) process.kill(old!, 'SIGCONT');
+
+            await run.until('the reload to fail', () => run.seen('reloadFailed').length === 1);
+            await run.until('a cluster', () => run.discord.open.size === 1 && run.seen('ready').length === (frozen ? 2 : 1));
+            const commands = startCommands(run.discord, 1);
+            await sleep(300);
+            assertAnsweredOnce(run, await commands.stop());
+
+            run.child.send({});
+            await run.until('the next reload', () => run.seen('reloaded').length === 1);
+        });
+    }
+
+    for (const [when, wait] of [['early', 0], ['right before the handover', 1700]] as const) {
+        test(`an old cluster that crashes ${when} makes nothing run twice`, async (t) => {
+            const run = await launchClusters(t, 1);
+            const commands = startCommands(run.discord, 1);
+            run.child.send({});
+            await run.until('the replacement', () => run.seen('clientReady').length === 2);
+            await sleep(wait);
+            process.kill(run.seen('ready')[0]!.pid, 'SIGKILL');
+            const crashedAt = commands.ids.length;
+            await run.until('the reload', () => run.seen('reloaded').length === 1);
+            assert.doesNotMatch(run.output(), /Shutdown deadline/, 'the restarted cluster stops by itself');
+            await sleep(300);
+            const ids = await commands.stop();
+
+            const twice = ids.filter((id) => run.discord.answers.get(id)!.length > 1);
+            assert.equal(twice.length, 0, `of ${ids.length} commands\n${run.output()}`);
+            // As in any crash, what it was working on is lost, and what came before the manager noticed.
+            assertAnsweredOnce(run, ids.slice(crashedAt + 50));
+            assert.equal(run.discord.open.size, 1);
+        });
+    }
 
     test('a frozen cluster is replaced', async (t) => {
         const run = await launchClusters(t, 1);

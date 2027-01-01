@@ -1,7 +1,7 @@
 import { once } from 'node:events';
 import { setTimeout as sleep } from 'node:timers/promises';
 
-import { GENERATION_ENV, STANDBY_ENV } from './messages';
+import { GENERATION_ENV, STANDBY_ENV, WATCH_ENV } from './messages';
 
 import type { ClusterMessage, ManagerMessage } from './messages';
 import type { Cluster, ClusterManager } from 'discord-hybrid-sharding';
@@ -92,34 +92,46 @@ export class Reloader {
         const { max } = next.restarts;
         next.restarts.max = 0;
 
+        // The old cluster can crash and come back in the meantime.
+        const oldEnv = old.env as unknown as NodeJS.ProcessEnv;
+        oldEnv[WATCH_ENV] = '1';
+        let crashedAt = 0;
+        const onCrash = (): void => void (crashedAt = Date.now());
+        old.on('death', onCrash);
         tell(processOf(old), { hybridSharding: 'watch' });
         await next.spawn();
         // If it crashes later on, it starts as a normal cluster.
         delete env[STANDBY_ENV];
         const replacement = processOf(next)!;
         this.processes.add(replacement);
+        let connectedAt: number;
+        let handled: string[];
         try {
             await answer(replacement, 'standby', timeout ?? 60_000 + 7_000 * next.shardList.length);
+            connectedAt = Date.now();
             await sleep(OVERLAP);
             if (this.#stopped) throw new Error('the manager is stopping');
+            if (!isRunning(replacement)) throw new Error('it stopped before it took over');
+            handled = await this.#release(processOf(old));
+            if (this.#stopped) throw new Error('the manager is stopping');
+            // The old cluster takes events again after `unwatch`. If it was frozen, the manager restarts it.
             if (!isRunning(replacement)) throw new Error('it stopped before it took over');
         } catch (error) {
             tell(processOf(old), { hybridSharding: 'unwatch' });
             await this.#stopProcess(replacement);
             throw new Error(`Cluster ${id} wasn't replaced, and the old one keeps running: ${(error as Error).message}`, { cause: error });
+        } finally {
+            delete oldEnv[WATCH_ENV];
+            old.off('death', onCrash);
         }
-        const connectedAt = Date.now() - OVERLAP;
 
-        // The old cluster may have crashed and come back in the meantime.
+        // Nothing below waits until the swap is done, so a replacement that dies now is restarted.
         const leaving = processOf(old);
-        const handled = await this.#release(leaving);
-        // `kill()` below removes the listeners that the manager's shutdown waits with.
-        if (this.#stopped) throw new Error('The manager is stopping.');
         next.restarts.max = max;
         this.#generations.set(id, generation);
         this.#manager.clusters.set(id, next);
         this.processes.delete(replacement);
-        tell(replacement, { hybridSharding: 'go', handled });
+        tell(replacement, { hybridSharding: 'go', handled, since: crashedAt });
 
         if (leaving) this.processes.add(leaving);
         // Sends SIGTERM, which starts seedcord's shutdown, and forgets the process so that it isn't restarted.

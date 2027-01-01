@@ -4,7 +4,7 @@ import { ClusterClient } from 'discord-hybrid-sharding';
 import { clusterInfo } from './clusterInfo';
 import { connectEarly } from './earlyLogin';
 import { EventGate } from './eventGate';
-import { STANDBY_ENV } from './messages';
+import { STANDBY_ENV, WATCH_ENV } from './messages';
 
 import type { ClusterInfo } from './clusterInfo';
 import type { ClusterMessage, ManagerMessage } from './messages';
@@ -34,9 +34,10 @@ export class HybridSharding extends Plugin {
 
     #client: ClusterClient<Client> | null = null;
     #gate: EventGate | null = null;
+    readonly #isReplacement = process.env[STANDBY_ENV] !== undefined;
     /** False while this process waits to replace a cluster, and once another one replaced it. */
-    #active = process.env[STANDBY_ENV] === undefined;
-    readonly #go = Promise.withResolvers<string[]>();
+    #active = !this.#isReplacement;
+    readonly #go = Promise.withResolvers<{ handled: string[]; since: number }>();
     readonly #loginTimeout: number;
 
     public constructor(host: CoreBase, options: HybridShardingOptions = {}) {
@@ -89,17 +90,18 @@ export class HybridSharding extends Plugin {
         }
         this.#assertShardOptions(this.info);
 
+        const { client, botToken } = this.core.bot;
+        this.#gate = new EventGate(client);
+        if (process.env[WATCH_ENV] !== undefined) this.#gate.watch();
         process.on('message', this.#onMessage);
         process.once('disconnect', this.#onManagerGone);
         if (!process.connected) this.#onManagerGone();
 
         const { id, count, shards } = this.info;
         this.logger.info(`Connecting cluster ${id + 1} of ${count} with shards ${shards.join(', ')}`);
-        const { client, botToken } = this.core.bot;
         this.#client = new ClusterClient<Client>(client);
-        this.#gate = new EventGate(client);
         try {
-            await connectEarly(client, this.#gate, botToken, this.#loginTimeout, !this.#active);
+            await connectEarly(client, this.#gate, botToken, this.#loginTimeout, this.#isReplacement);
         } catch (error) {
             this.#ignoreManager();
             throw error;
@@ -107,11 +109,11 @@ export class HybridSharding extends Plugin {
     }
 
     public override async ready(): Promise<void> {
-        if (this.#gate && !this.#active) {
+        if (this.#gate && this.#isReplacement) {
             tell({ hybridSharding: 'standby' });
-            const handled = await this.#go.promise;
+            const { handled, since } = await this.#go.promise;
             this.#active = true;
-            this.#gate.take(handled);
+            this.#gate.take(handled, since);
         }
         this.#client?.triggerReady();
     }
@@ -132,14 +134,15 @@ export class HybridSharding extends Plugin {
                 this.#gate?.watch();
                 break;
             case 'unwatch':
-                this.#gate?.open();
+                this.#active = true;
+                this.#gate?.resume();
                 break;
             case 'release':
                 this.#active = false;
                 tell({ hybridSharding: 'released', handled: this.#gate?.release() ?? [] });
                 break;
             case 'go':
-                this.#go.resolve(message.handled ?? []);
+                this.#go.resolve({ handled: message.handled ?? [], since: message.since ?? 0 });
         }
     };
 

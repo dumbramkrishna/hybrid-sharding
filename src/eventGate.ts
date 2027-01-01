@@ -45,6 +45,8 @@ const OWN_EVENTS = new Set<unknown>([
 export class EventGate {
     readonly #client: Client;
     #filter: ((emission: Emission) => boolean) | null = null;
+    #watching = false;
+    #released = false;
     #handled: { key: string; at: number }[] = [];
     #held: Dispatch[] = [];
 
@@ -67,7 +69,6 @@ export class EventGate {
     /** Lets every event through. */
     public open(): void {
         this.#use(null);
-        this.#handled = [];
         this.#held = [];
     }
 
@@ -91,8 +92,8 @@ export class EventGate {
         return false;
     }
 
-    /** Emits the kept events the old cluster didn't handle, then lets new ones through. */
-    public take(handled: readonly string[]): void {
+    /** Emits the kept events from after `since` that the old cluster didn't handle, then lets new ones through. */
+    public take(handled: readonly string[], since: number): void {
         const skip = new Map<string, number>();
         for (const key of handled) skip.set(key, (skip.get(key) ?? 0) + 1);
         const isHandled = (key: string): boolean => {
@@ -109,7 +110,7 @@ export class EventGate {
             if (emission[0] === Events.Raw) skipping = isHandled(keyOf(emission[1]));
             return !skipping || OWN_EVENTS.has(emission[0]);
         };
-        const missed = held.filter(({ key }) => !isHandled(key));
+        const missed = held.filter(({ key, at }) => !isHandled(key) && at >= since);
         for (const { emissions } of missed) for (const emission of emissions) this.#emit(emission);
         this.#use(late);
         setTimeout(() => {
@@ -118,25 +119,26 @@ export class EventGate {
         }, LATE_FOR).unref();
     }
 
-    /** Lets events through and remembers them, for the replacement that is starting. */
+    /** Remembers the events the bot gets, for the replacement that is starting. */
     public watch(): void {
-        const before = this.#filter;
-        this.#use((emission) => {
-            if (before && !before(emission)) return false;
-            if (emission[0] === Events.Raw) {
-                const now = Date.now();
-                this.#handled.push({ key: keyOf(emission[1]), at: now });
-                dropOlder(this.#handled, now - HANDLED_FOR);
-            }
-            return true;
-        });
+        this.#watching = true;
+        this.#use(this.#filter);
     }
 
     /** Stops passing events to the bot and returns the ones it got lately. */
     public release(): string[] {
-        this.#use((emission) => OWN_EVENTS.has(emission[0]));
+        this.#released = true;
+        this.#use(this.#filter);
         dropOlder(this.#handled, Date.now() - HANDLED_FOR);
         return this.#handled.map(({ key }) => key);
+    }
+
+    /** Undoes `watch()` and `release()`. */
+    public resume(): void {
+        this.#watching = false;
+        this.#released = false;
+        this.#handled = [];
+        this.#use(this.#filter);
     }
 
     /** Emits straight to the bot, past the gate. */
@@ -147,8 +149,19 @@ export class EventGate {
     #use(filter: ((emission: Emission) => boolean) | null): void {
         this.#filter = filter;
         // An own property that shadows the prototype's method, so deleting it restores the original.
-        if (!filter) Reflect.deleteProperty(this.#client, 'emit');
-        else this.#client.emit = ((...emission: Emission) => (filter(emission) ? this.#emit(emission) : true)) as Client['emit'];
+        if (!filter && !this.#watching && !this.#released) Reflect.deleteProperty(this.#client, 'emit');
+        else this.#client.emit = ((...emission: Emission) => (this.#passes(emission) ? this.#emit(emission) : true)) as Client['emit'];
+    }
+
+    #passes(emission: Emission): boolean {
+        if (this.#released && !OWN_EVENTS.has(emission[0])) return false;
+        if (this.#filter && !this.#filter(emission)) return false;
+        if (this.#watching && emission[0] === Events.Raw) {
+            const now = Date.now();
+            this.#handled.push({ key: keyOf(emission[1]), at: now });
+            dropOlder(this.#handled, now - HANDLED_FOR);
+        }
+        return true;
     }
 }
 
