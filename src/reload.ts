@@ -151,7 +151,8 @@ export class Reloader {
 export async function stopAll(children: Iterable<ChildProcess>, timeout: number): Promise<void> {
     const running = [...children].filter(isRunning);
     const exits = running.map((child) => once(child, 'exit'));
-    for (const child of running) child.kill('SIGTERM');
+    // seedcord stops at once on a second signal. `killed` only says that one was sent.
+    for (const child of running) if (!child.killed) child.kill('SIGTERM');
     const timer = setTimeout(() => {
         for (const child of running) child.kill('SIGKILL');
     }, timeout);

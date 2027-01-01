@@ -10,7 +10,7 @@ const deploys = (discord: TestDiscord) => discord.requests.filter((line) => line
 describe('hybrid sharding', { concurrency: true }, () => {
     test('clusters split the shards, talk to each other, and stop cleanly', async (t) => {
         const run = await launch(t, 'manager', { SHARDS: '2', PER_CLUSTER: '1', BROADCAST: '1' });
-        await run.until('both clusters and a broadcast', () => run.seen('broadcast').length === 1 && run.seen('clusterReady').length === 2);
+        await run.until('both clusters and a broadcast', () => run.seen('broadcast').length === 1 && ['ready', 'clusterReady'].every((event) => run.seen(event).length === 2));
 
         assert.deepEqual(run.discord.identifies.map(({ shard, total }) => [shard, total]), [[0, 2], [1, 2]]);
         assert.deepEqual(run.seen('ready').map(({ id, primary }) => [id, primary]), [[0, true], [1, false]]);
@@ -25,7 +25,7 @@ describe('hybrid sharding', { concurrency: true }, () => {
 
     test('three shards in one cluster start with the plugin', async (t) => {
         const run = await launch(t, 'manager', { SHARDS: '3', PER_CLUSTER: '3' });
-        await run.until('the cluster', () => run.seen('clusterReady').length === 1);
+        await run.until('the cluster', () => run.seen('clusterReady').length === 1 && run.seen('ready').length === 1);
         const [first, , third] = run.discord.identifies;
         assert.ok(third!.at - first!.at > 9_000, 'the logins were paced');
         assert.equal(run.discord.identifies.length, 3, 'no shard logged in twice');
@@ -48,7 +48,7 @@ describe('hybrid sharding', { concurrency: true }, () => {
 
     test('a cluster shuts down when its manager dies', async (t) => {
         const run = await launch(t, 'manager', { SHARDS: '1', PER_CLUSTER: '1' });
-        await run.until('the cluster', () => run.seen('clusterReady').length === 1);
+        await run.until('the cluster', () => run.seen('clusterReady').length === 1 && run.seen('ready').length === 1);
         run.child.kill('SIGKILL');
         await run.until('the orphan to stop', () => run.discord.open.size === 0);
     });

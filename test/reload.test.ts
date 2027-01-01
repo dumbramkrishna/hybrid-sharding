@@ -42,10 +42,14 @@ const isRunning = (pid: number): boolean => {
     }
 };
 
+/** A cluster prints `ready` itself, which can come before or after the manager hears about it. */
+const untilReady = (run: Run, clusters: number): Promise<void> =>
+    run.until(`${clusters} clusters to be ready`, () => ['ready', 'clusterReady'].every((event) => run.seen(event).length >= clusters));
+
 async function launchClusters(t: Parameters<typeof launch>[0], clusters: number, env = {}, discord = {}, perCluster = 1): Promise<Run> {
     const size = { SHARDS: String(clusters * perCluster), PER_CLUSTER: String(perCluster) };
     const run = await launch(t, 'manager', { ...size, ...env }, discord);
-    await run.until('the clusters', () => run.seen('clusterReady').length === clusters);
+    await untilReady(run, clusters);
     return run;
 }
 
@@ -145,16 +149,28 @@ describe('rolling reload', { concurrency: true }, () => {
         assert.ok(run.seen('clientReady').every(({ pid }) => !isRunning(pid)));
     });
 
+    // A second signal makes seedcord stop at once, which loses the commands it's still working on.
+    test('stopping the manager while an old cluster shuts down signals that one only once', async (t) => {
+        const run = await launchClusters(t, 1);
+        run.child.send({});
+        await run.until('the old cluster to shut down', () => run.seen('stopping').length === 1);
+        await untilReady(run, 2);
+        run.child.kill('SIGTERM');
+        assert.deepEqual(await run.exited, [0, null]);
+        const pids = (event: string): number[] => run.seen(event).map(({ pid }) => pid).sort();
+        assert.deepEqual(pids('stopped'), pids('ready'), run.output());
+    });
+
     test('SIGUSR2 reloads, a new cluster gets a free port, and a crash afterwards restarts it', async (t) => {
         const base = 20_000 + (process.pid % 20_000);
         const run = await launchClusters(t, 1, { BASE_PORT: String(base) });
         run.child.kill('SIGUSR2');
-        await run.until('the new cluster', () => run.seen('clusterReady').length === 2);
+        await untilReady(run, 2);
         assert.deepEqual(run.seen('ready').map(({ port }) => port), [base, base + 1]);
         await run.until('the old cluster to stop', () => run.discord.open.size === 1);
 
         process.kill(run.seen('ready')[1]!.pid, 'SIGKILL');
-        await run.until('the restart', () => run.seen('clusterReady').length === 3);
+        await untilReady(run, 3);
         const commands = startCommands(run.discord, 1);
         await sleep(200);
         assertAnsweredOnce(run, await commands.stop());
