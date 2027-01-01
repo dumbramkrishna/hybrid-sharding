@@ -1,5 +1,5 @@
 ---
-description: "Handle cron jobs, shared data, ports, shutdowns, and crashes once your bot runs as clusters."
+description: "Update without downtime, and handle cron jobs, shared data, ports, and crashes once your bot runs as clusters."
 ---
 
 # Running in production
@@ -24,7 +24,37 @@ Set a driver with shared storage, like Redis. To keep counts exact when two clus
 
 ## Ports
 
-Clusters on one machine can't share a port. The [setup](./getting-started#attach-the-plugin) adds the cluster's id, so cluster 0 answers its health check on 3000, cluster 1 on 3001, and so on.
+Clusters on one machine can't share a port. With `clusterPort(3000)` from the [setup](./getting-started#attach-the-plugin), cluster 0 answers its health check on 3000, cluster 1 on 3001, and so on.
+
+During a reload, a cluster and its replacement run side by side, so the replacement needs a port of its own. With 4 clusters, cluster 0 moves from 3000 to 3004, and the next reload moves it back. Keep twice as many ports free as you have clusters, and let your health checks try both.
+
+::: warning
+If you set the port yourself, like `3000 + id`, every reload fails because the port is still taken. Use `clusterPort()`.
+:::
+
+## Updating without downtime
+
+Build the new version, then tell the manager to reload:
+
+```sh
+pnpm seedcord build
+kill -USR2 <manager pid>
+```
+
+Windows doesn't have that signal. There, or to start a reload from your own code, call `await manager.reload()` in the manager.
+
+Clusters are replaced one at a time. Each replacement connects and starts while the old cluster keeps answering, then takes over, and the old one finishes its work and stops. Commands and messages are handled once, by one of the two.
+
+If a replacement can't start, the reload stops there. Its old cluster and the ones after it keep running the old version, and the clusters before it already run the new one. Fix the problem and reload again.
+
+Before you rely on it:
+
+- **Memory.** You need room for one more cluster while a reload runs.
+- **Logins.** A reload logs in every shard again, and Discord normally allows 1,000 logins a day. The manager checks first and won't start a reload that needs more than you have left.
+- **What's in memory is lost**, as in any restart. That includes cooldowns without a shared driver, open collectors, and voice connections.
+- **Both versions run for a while**, so a database change has to work with the old one too.
+- **Timers.** A cron job can run in both clusters while they overlap. `isPrimary` is only true in one of them.
+- **The manager itself isn't replaced.** Changing `cluster.mjs`, the number of shards, or the plugin's version needs a full restart.
 
 ## Stopping
 

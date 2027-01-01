@@ -36,6 +36,7 @@ flowchart LR
 
 - **Any number of shards per cluster.** On its own, seedcord stops a process whose shards take over 10 seconds to connect, which usually means three or more.
 - **Ask every cluster at once.** `broadcastEval` is typed, and it also works when you run the bot without clusters.
+- **Updates without downtime.** A rolling reload swaps clusters one at a time, and the old one keeps answering until the new one takes over.
 - **Clean shutdowns.** Each cluster finishes its work before it stops, even if the manager crashes.
 - **Same bot in development.** `seedcord dev` runs it as one normal process.
 
@@ -43,20 +44,8 @@ Discord requires sharding at 2,500 servers. Well below that, you don't need this
 
 ## Install
 
-The package is on GitHub Packages, which asks for a token even for public packages. Create a [classic personal access token](https://github.com/settings/tokens) with the `read:packages` scope and put it in the `.npmrc` in your **home folder**, never in your project:
-
-```ini
-//npm.pkg.github.com/:_authToken=YOUR_TOKEN
-```
-
-Then add this line to an `.npmrc` next to your bot's `package.json`:
-
-```ini
-@dumbramkrishna:registry=https://npm.pkg.github.com
-```
-
 ```sh
-pnpm add @dumbramkrishna/hybrid-sharding
+pnpm add seedcord-plugin-sharding
 ```
 
 You need a bot on `@seedcord/gateway` 1.0 or later with discord.js 14, running on Node. `@seedcord/http` bots don't have shards.
@@ -71,7 +60,7 @@ Add `shardOptions()` to your client options and attach the plugin:
 // src/bot.ts
 import { Seedcord } from '@seedcord/gateway';
 import { GatewayIntentBits } from 'discord.js';
-import { clusterInfo, HybridSharding, shardOptions } from '@dumbramkrishna/hybrid-sharding';
+import { clusterPort, HybridSharding, shardOptions } from 'seedcord-plugin-sharding';
 
 const seedcord = new Seedcord({
     bot: {
@@ -83,7 +72,7 @@ const seedcord = new Seedcord({
         commands: { path: './commands' }
     },
     // Each cluster is its own process, so each one needs its own port.
-    server: { port: 3000 + (clusterInfo()?.id ?? 0) }
+    server: { port: clusterPort(3000) }
 });
 
 export default seedcord.attach('sharding', HybridSharding);
@@ -95,7 +84,7 @@ Put it next to `package.json`, outside `src`, so `seedcord build` leaves it alon
 
 ```js
 // cluster.mjs
-import { createClusterManager } from '@dumbramkrishna/hybrid-sharding/manager';
+import { createClusterManager } from 'seedcord-plugin-sharding/manager';
 
 const manager = createClusterManager('./dist/index.mjs', {
     totalShards: 'auto',
@@ -168,6 +157,17 @@ seedcord.attach('sharding', HybridSharding, { loginTimeout: 60_000 });
 | `token` | `DISCORD_BOT_TOKEN` | the bot token, which `'auto'` needs |
 | `shutdownTimeout` | 30 seconds | how many milliseconds clusters get to stop before they're killed |
 
+## Update without downtime
+
+Build your bot, then send the manager SIGUSR2, or call `await manager.reload()` in it:
+
+```sh
+pnpm seedcord build
+kill -USR2 <manager pid>
+```
+
+Each cluster gets a replacement that connects first and then takes over. If a replacement can't start, its old cluster keeps running and the reload stops. [Read what a reload needs and what it doesn't keep](https://dumbramkrishna.github.io/hybrid-sharding/production#updating-without-downtime).
+
 ## What to watch for
 
 - **Work that must run once.** Every cluster runs your whole bot, so a cron job runs once per cluster. Check `isPrimary` at the start of a task that should run once.
@@ -188,11 +188,11 @@ pnpm typecheck
 pnpm test
 ```
 
-The tests run real clusters against a fake Discord server, so they don't need a token.
+The tests run real clusters against a small Discord server of their own, so they don't need a bot token.
 
 Commits follow [Conventional Commits](https://www.conventionalcommits.org), like `feat(plugin): ...`, `fix(manager): ...`, and `chore(deps): ...`.
 
-To release a version, change `version` in `package.json`, commit it as `chore(release): v0.1.0`, and push a matching tag like `v0.1.0`. The [publish workflow](.github/workflows/publish.yml) tests it and publishes it to GitHub Packages.
+To release a version, change `version` in `package.json`, commit it as `chore(release): v0.1.0`, and push a matching tag like `v0.1.0`. The [publish workflow](.github/workflows/publish.yml) tests it and publishes it to npm.
 
 ## License
 

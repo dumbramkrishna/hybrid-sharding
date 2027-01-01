@@ -36,7 +36,7 @@ Spread `shardOptions()` into your client options and attach the plugin. One smal
 import {
     HybridSharding,
     shardOptions
-} from '@dumbramkrishna/hybrid-sharding';
+} from 'seedcord-plugin-sharding';
 
 const seedcord = new Seedcord({
     bot: {
@@ -54,7 +54,7 @@ export default seedcord.attach('sharding', HybridSharding);
 ```js [cluster.mjs]
 import {
     createClusterManager
-} from '@dumbramkrishna/hybrid-sharding/manager';
+} from 'seedcord-plugin-sharding/manager';
 
 const manager = createClusterManager('./dist/index.mjs', {
     totalShards: 'auto',

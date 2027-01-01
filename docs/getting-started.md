@@ -19,32 +19,8 @@ Bots on `@seedcord/http` don't hold a connection to Discord, so they don't have 
 
 ## Install
 
-The package is on GitHub Packages, which asks for a token even for public packages. Create a [classic personal access token](https://github.com/settings/tokens) with the `read:packages` scope, then add it to the `.npmrc` in your home folder:
-
-::: code-group
-
-```ini [~/.npmrc]
-//npm.pkg.github.com/:_authToken=YOUR_TOKEN
-```
-
-:::
-
-::: warning
-Keep the token out of your project's `.npmrc`, because that file usually gets committed.
-:::
-
-Next to your bot's `package.json`, say where the package comes from:
-
-::: code-group
-
-```ini [.npmrc]
-@dumbramkrishna:registry=https://npm.pkg.github.com
-```
-
-:::
-
 ```sh
-pnpm add @dumbramkrishna/hybrid-sharding
+pnpm add seedcord-plugin-sharding
 ```
 
 ## Attach the plugin
@@ -56,7 +32,7 @@ Spread `shardOptions()` into your client options and attach `HybridSharding`:
 ```ts [src/bot.ts]
 import { Seedcord } from '@seedcord/gateway';
 import { GatewayIntentBits } from 'discord.js';
-import { clusterInfo, HybridSharding, shardOptions } from '@dumbramkrishna/hybrid-sharding';
+import { clusterPort, HybridSharding, shardOptions } from 'seedcord-plugin-sharding';
 
 const seedcord = new Seedcord({
     bot: {
@@ -68,7 +44,7 @@ const seedcord = new Seedcord({
         commands: { path: './commands' }
     },
     // Each cluster is its own process, so each one needs its own port.
-    server: { port: 3000 + (clusterInfo()?.id ?? 0) }
+    server: { port: clusterPort(3000) }
 });
 
 export default seedcord.attach('sharding', HybridSharding);
@@ -85,7 +61,7 @@ The manager starts your built bot several times. Put it next to `package.json`, 
 ::: code-group
 
 ```js [cluster.mjs]
-import { createClusterManager } from '@dumbramkrishna/hybrid-sharding/manager';
+import { createClusterManager } from 'seedcord-plugin-sharding/manager';
 
 const manager = createClusterManager('./dist/index.mjs', {
     totalShards: 'auto',

@@ -24,11 +24,11 @@ The manager can't see `DISCORD_BOT_TOKEN`. It doesn't read `.env` by itself, so 
 
 ## The port is already in use
 
-Two clusters are listening on the same port. Give each its own, as in [the setup](./getting-started#attach-the-plugin).
+Two clusters are listening on the same port. Set it with `clusterPort()`, as in [the setup](./getting-started#attach-the-plugin). It also gives a cluster's replacement a free port during a reload.
 
-## 401 Unauthorized when installing
+## Cluster … wasn't replaced, and the old one keeps running
 
-GitHub Packages didn't accept your token. Check that it's a **classic** token with `read:packages`, that it hasn't expired, and that it's in the `.npmrc` in your home folder.
+The new version couldn't start, so the reload stopped. The rest of the message says why, and the new cluster's own log has the details. Often it's the port, as above, or an error in the new code. Your bot is still online, so fix it, build, and [reload](./production#updating-without-downtime) again.
 
 ## A variable is not defined in broadcastEval
 

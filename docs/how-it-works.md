@@ -31,6 +31,18 @@ A seedcord plugin can set how long its own `init()` takes, and `init()` runs bef
 
 Your handlers see one normal login and don't miss an event. It only uses seedcord's public API.
 
+## Handing over
+
+During a reload, the old cluster and its replacement are connected to the same shards, so Discord sends both of them every event. Only one may act on each:
+
+1. The replacement connects and starts as usual, but the plugin keeps back the events from Discord.
+2. Both stay connected for 2 more seconds, so an event that's still on its way to the old cluster gets there.
+3. The manager tells the old cluster to let go. It stops passing events to your bot and answers with a list of those it handled.
+4. The replacement handles the events it kept that aren't on the list, and then every new one.
+5. The old cluster gets a SIGTERM and shuts down as it always does.
+
+Commands and messages are matched by their id, and other events by their content. An old cluster that doesn't answer within 5 seconds is frozen, so the manager kills it.
+
 ## Stopping once
 
 seedcord shuts down cleanly on the first signal, and a second one kills it halfway. Pressing Ctrl+C normally signals every process in the terminal, and the manager would then signal its clusters again.
