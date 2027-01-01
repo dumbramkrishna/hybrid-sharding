@@ -3,8 +3,11 @@ import { ClusterClient } from 'discord-hybrid-sharding';
 
 import { clusterInfo } from './clusterInfo';
 import { connectEarly } from './earlyLogin';
+import { EventGate } from './eventGate';
+import { STANDBY_ENV } from './messages';
 
 import type { ClusterInfo } from './clusterInfo';
+import type { ClusterMessage, ManagerMessage } from './messages';
 import type { CoreBase } from '@seedcord/gateway';
 import type { Awaitable, Serialized } from 'discord-hybrid-sharding';
 import type { Client } from 'discord.js';
@@ -30,6 +33,10 @@ export class HybridSharding extends Plugin {
     public readonly info: ClusterInfo | null = clusterInfo();
 
     #client: ClusterClient<Client> | null = null;
+    #gate: EventGate | null = null;
+    /** False while this process waits to replace a cluster, and once another one replaced it. */
+    #active = process.env[STANDBY_ENV] === undefined;
+    readonly #go = Promise.withResolvers<string[]>();
     readonly #loginTimeout: number;
 
     public constructor(host: CoreBase, options: HybridShardingOptions = {}) {
@@ -37,6 +44,8 @@ export class HybridSharding extends Plugin {
         super(host, {
             // init() connects the shards and reports its own timeout, so seedcord's has to come later.
             init: { timeout: Number.isFinite(loginTimeout) && loginTimeout > 0 ? loginTimeout + 5_000 : 5_000 },
+            // A replacement waits here until the old cluster lets go.
+            ready: { timeout: 30_000 },
             // Stop watching the manager before anything drains, so a late disconnect can't cut shutdown short.
             dispose: { phase: ShutdownPhase.Unbind }
         });
@@ -45,9 +54,12 @@ export class HybridSharding extends Plugin {
         this.#loginTimeout = loginTimeout;
     }
 
-    /** True on the cluster that has shard 0, and when the bot runs without clusters. */
+    /**
+     * True on the cluster that has shard 0, and when the bot runs without clusters. During a reload it's
+     * only true for the one of the two processes that handles events.
+     */
     public get isPrimary(): boolean {
-        return this.info?.shards.includes(0) ?? true;
+        return this.#active && (this.info?.shards.includes(0) ?? true);
     }
 
     /** The discord-hybrid-sharding client, or `null` when no cluster manager started this process. */
@@ -77,6 +89,7 @@ export class HybridSharding extends Plugin {
         }
         this.#assertShardOptions(this.info);
 
+        process.on('message', this.#onMessage);
         process.once('disconnect', this.#onManagerGone);
         if (!process.connected) this.#onManagerGone();
 
@@ -84,21 +97,51 @@ export class HybridSharding extends Plugin {
         this.logger.info(`Connecting cluster ${id + 1} of ${count} with shards ${shards.join(', ')}`);
         const { client, botToken } = this.core.bot;
         this.#client = new ClusterClient<Client>(client);
+        this.#gate = new EventGate(client);
         try {
-            await connectEarly(client, botToken, this.#loginTimeout);
+            await connectEarly(client, this.#gate, botToken, this.#loginTimeout, !this.#active);
         } catch (error) {
-            process.off('disconnect', this.#onManagerGone);
+            this.#ignoreManager();
             throw error;
         }
     }
 
     public override async ready(): Promise<void> {
+        if (this.#gate && !this.#active) {
+            tell({ hybridSharding: 'standby' });
+            const handled = await this.#go.promise;
+            this.#active = true;
+            this.#gate.take(handled);
+        }
         this.#client?.triggerReady();
     }
 
     public override async dispose(): Promise<void> {
+        this.#ignoreManager();
+    }
+
+    #ignoreManager(): void {
+        process.off('message', this.#onMessage);
         process.off('disconnect', this.#onManagerGone);
     }
+
+    // discord-hybrid-sharding sends its own messages over the same channel.
+    readonly #onMessage = (message: Partial<ManagerMessage> | null): void => {
+        switch (message?.hybridSharding) {
+            case 'watch':
+                this.#gate?.watch();
+                break;
+            case 'unwatch':
+                this.#gate?.open();
+                break;
+            case 'release':
+                this.#active = false;
+                tell({ hybridSharding: 'released', handled: this.#gate?.release() ?? [] });
+                break;
+            case 'go':
+                this.#go.resolve(message.handled ?? []);
+        }
+    };
 
     // Without this, a crashed manager leaves its clusters connected next to the ones that replace them.
     readonly #onManagerGone = (): void => {
@@ -115,6 +158,10 @@ export class HybridSharding extends Plugin {
         if (!matches || clientOptions.shardCount !== totalShards)
             throw new Error("clientOptions doesn't hold this cluster's shards. Add ...shardOptions() to it.");
     }
+}
+
+function tell(message: ClusterMessage): void {
+    process.send?.(message);
 }
 
 // What a value looks like after it has crossed to another cluster and back.

@@ -1,7 +1,12 @@
 import { ClusterManager } from 'discord-hybrid-sharding';
 
+import { processOf, Reloader, stopAll } from './reload';
+
+import type { ReloadOptions } from './reload';
 import type { ChildProcessOptions, ClusterManagerOptions } from 'discord-hybrid-sharding';
 import type { ChildProcess } from 'node:child_process';
+
+export type { ReloadOptions } from './reload';
 
 export interface CreateClusterManagerOptions
     extends Omit<ClusterManagerOptions, 'mode' | 'keepAlive' | 'clusterOptions'> {
@@ -15,11 +20,22 @@ export interface CreateClusterManagerOptions
     shutdownTimeout?: number;
 }
 
+export interface HybridClusterManager extends ClusterManager {
+    /**
+     * Restarts every cluster on the code that's on disk now, one at a time and without going offline. Each
+     * replacement connects first, then takes over, and the old cluster finishes its work and stops.
+     *
+     * Rejects if a replacement can't start. Its old cluster keeps running, and so do the ones after it.
+     */
+    reload(options?: ReloadOptions): Promise<void>;
+}
+
 /**
  * Creates a manager that runs a built seedcord bot as clusters and stops them cleanly on SIGTERM and
  * SIGINT. Call `spawn()` on it to start them. The token defaults to `DISCORD_BOT_TOKEN`.
+ * SIGUSR2 reloads the clusters, except on Windows, which doesn't have it.
  */
-export function createClusterManager(file: string, options: CreateClusterManagerOptions = {}): ClusterManager {
+export function createClusterManager(file: string, options: CreateClusterManagerOptions = {}): HybridClusterManager {
     const { shutdownTimeout = 30_000, clusterOptions, ...rest } = options;
     const manager = new ClusterManager(file, {
         ...rest,
@@ -30,30 +46,22 @@ export function createClusterManager(file: string, options: CreateClusterManager
         clusterOptions: { detached: process.platform !== 'win32', ...clusterOptions } as ChildProcessOptions
     });
 
+    const reloader = new Reloader(manager, shutdownTimeout);
+    const reload = (reloadOptions?: ReloadOptions): Promise<void> => reloader.run(reloadOptions);
+
     let stopping = false;
     const stop = (): void => {
         if (stopping) return;
         stopping = true;
-        void stopClusters(manager, shutdownTimeout).then(() => process.exit(0));
+        manager.respawn = false;
+        manager.queue.stop();
+        reloader.stop();
+        const clusters = [...manager.clusters.values()].map(processOf).filter((child): child is ChildProcess => child !== null);
+        void stopAll(new Set([...clusters, ...reloader.processes]), shutdownTimeout).then(() => process.exit(0));
     };
     process.on('SIGTERM', stop);
     process.on('SIGINT', stop);
-    return manager;
-}
-
-async function stopClusters(manager: ClusterManager, timeout: number): Promise<void> {
-    manager.respawn = false;
-    manager.queue.stop();
-
-    const running = [...manager.clusters.values()]
-        .map((cluster) => cluster.thread?.process as ChildProcess | null | undefined)
-        .filter((child): child is ChildProcess => !!child && child.exitCode === null && child.signalCode === null);
-
-    const exits = running.map((child) => new Promise<void>((resolve) => child.once('exit', () => resolve())));
-    for (const child of running) child.kill('SIGTERM');
-    const timer = setTimeout(() => {
-        for (const child of running) child.kill('SIGKILL');
-    }, timeout);
-    await Promise.all(exits);
-    clearTimeout(timer);
+    if (process.platform !== 'win32')
+        process.on('SIGUSR2', () => void reload().catch((error: unknown) => console.error('The reload stopped.', error)));
+    return Object.assign(manager, { reload });
 }

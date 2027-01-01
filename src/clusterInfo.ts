@@ -1,5 +1,7 @@
 import { getInfo } from 'discord-hybrid-sharding';
 
+import { GENERATION_ENV } from './messages';
+
 export interface ClusterInfo {
     /** This cluster's id, starting at 0. */
     id: number;
@@ -36,4 +38,16 @@ export function clusterInfo(): ClusterInfo | null {
 export function shardOptions(): { shards?: number[]; shardCount?: number } {
     const info = clusterInfo();
     return info ? { shards: info.shards, shardCount: info.totalShards } : {};
+}
+
+/**
+ * A port that no other cluster on this machine uses, counting up from `base`. Use it for `server.port`.
+ * A reload runs a cluster next to its replacement for a moment, so a cluster switches between two ports,
+ * `base + id` and `base + count + id`. It's `base` when no cluster manager started the process.
+ */
+export function clusterPort(base: number): number {
+    const info = clusterInfo();
+    if (!info) return base;
+    const isSecond = Number(process.env[GENERATION_ENV] ?? 0) % 2 === 1;
+    return base + info.id + (isSecond ? info.count : 0);
 }

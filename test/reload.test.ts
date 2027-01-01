@@ -1,0 +1,162 @@
+import assert from 'node:assert/strict';
+import { rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { describe, test } from 'node:test';
+import { setTimeout as sleep } from 'node:timers/promises';
+
+import { launch } from './launch.ts';
+
+import type { TestDiscord } from './testDiscord.ts';
+
+type Run = Awaited<ReturnType<typeof launch>>;
+
+/** Keeps running commands on every shard. `stop()` resolves with them once their answers had time to arrive. */
+function startCommands(discord: TestDiscord, shards: number) {
+    const ids: string[] = [];
+    let next = 0;
+    const timer = setInterval(() => ids.push(discord.ping(next++ % shards)), 10);
+    return {
+        ids,
+        async stop(): Promise<string[]> {
+            clearInterval(timer);
+            await sleep(1500);
+            return ids;
+        }
+    };
+}
+
+function assertAnsweredOnce({ discord, output }: Run, ids: string[]): void {
+    const count = (wanted: (answers: string[]) => boolean): number => ids.filter((id) => wanted(discord.answers.get(id)!)).length;
+    const result = { lost: count((a) => a.length === 0), twice: count((a) => a.length > 1) };
+    assert.deepEqual(result, { lost: 0, twice: 0 }, `of ${ids.length} commands\n${output()}`);
+}
+
+/** The processes that answered these commands. */
+const answeredBy = ({ discord }: Run, ids: string[]): Set<string> => new Set(ids.flatMap((id) => discord.answers.get(id)!));
+const isRunning = (pid: number): boolean => {
+    try {
+        return process.kill(pid, 0);
+    } catch {
+        return false;
+    }
+};
+
+async function launchClusters(t: Parameters<typeof launch>[0], clusters: number, env = {}, discord = {}, perCluster = 1): Promise<Run> {
+    const size = { SHARDS: String(clusters * perCluster), PER_CLUSTER: String(perCluster) };
+    const run = await launch(t, 'manager', { ...size, ...env }, discord);
+    await run.until('the clusters', () => run.seen('clusterReady').length === clusters);
+    return run;
+}
+
+describe('rolling reload', { concurrency: true }, () => {
+    for (const [name, lags] of [
+        ['', []],
+        [' when the replacement gets events later', [0, 400]],
+        [' when the old cluster gets events later', [400, 0]]
+    ] as const) {
+        test(`every command is answered once${name}`, async (t) => {
+            const run = await launchClusters(t, 2, {}, { lags: [...lags] });
+            const before = run.seen('ready').map(({ pid }) => pid);
+            const commands = startCommands(run.discord, 2);
+            await sleep(500);
+
+            run.child.send({ delay: 500 });
+            await run.until('the reload', () => run.seen('reloaded').length === 1);
+            const reloadedAt = commands.ids.length;
+            await sleep(500);
+            const ids = await commands.stop();
+
+            assertAnsweredOnce(run, ids);
+            const after = run.seen('ready').slice(2).map(({ pid }) => pid);
+            assert.equal(after.length, 2);
+            assert.deepEqual(answeredBy(run, ids.slice(reloadedAt)), new Set(after.map(String)), 'only the new clusters answer now');
+            assert.deepEqual(run.seen('stopped').map(({ pid }) => pid), before, 'the old clusters shut down cleanly');
+            assert.equal(run.discord.open.size, 2);
+            assert.deepEqual(run.seen('ready').map(({ id, primary }) => [id, primary]), [[0, true], [1, false], [0, true], [1, false]]);
+        });
+    }
+
+    // Its first shard is connected for over 10 seconds before the last one, so most of what it keeps is old.
+    test('a replacement with several shards answers nothing again', async (t) => {
+        const run = await launchClusters(t, 1, {}, {}, 3);
+        const commands = startCommands(run.discord, 3);
+        run.child.send({});
+        await run.until('the reload', () => run.seen('reloaded').length === 1);
+        await sleep(200);
+        assertAnsweredOnce(run, await commands.stop());
+    });
+
+    test('a replacement that fails leaves the old cluster running', async (t) => {
+        const flag = join(tmpdir(), `hybrid-sharding-broken-${process.pid}`);
+        t.after(() => rmSync(flag, { force: true }));
+        const run = await launchClusters(t, 2, { BROKEN_IF: flag });
+        const [first] = run.seen('ready');
+        const commands = startCommands(run.discord, 2);
+
+        writeFileSync(flag, '');
+        run.child.send({ delay: 0 });
+        await run.until('the reload to fail', () => run.seen('reloadFailed').length === 1);
+        assert.match(run.seen('reloadFailed')[0]!.message, /Cluster 0 wasn't replaced.*stopped before it was ready/);
+        assert.equal(run.seen('broken').length, 1, 'the replacement was not restarted');
+        assert.equal(run.seen('stopped').length, 0);
+
+        // The next one works, once the bot does.
+        rmSync(flag);
+        run.child.send({ delay: 0 });
+        await run.until('the second reload', () => run.seen('reloaded').length === 1);
+        assertAnsweredOnce(run, await commands.stop());
+        assert.ok(!isRunning(first!.pid));
+    });
+
+    test('a frozen cluster is replaced', async (t) => {
+        const run = await launchClusters(t, 1);
+        const [frozen] = run.seen('ready');
+        // Asking for the number of logins left needs an awake cluster, so freeze it after that.
+        run.child.send({});
+        await run.until('the replacement to log in', () => run.discord.identifies.length === 2);
+        process.kill(frozen!.pid, 'SIGSTOP');
+        await run.until('the reload', () => run.seen('reloaded').length === 1);
+        assert.ok(!isRunning(frozen!.pid));
+        const commands = startCommands(run.discord, 1);
+        await sleep(200);
+        assertAnsweredOnce(run, await commands.stop());
+    });
+
+    test('a reload only starts with enough logins left, and only once', async (t) => {
+        const run = await launchClusters(t, 2, {}, { logins: 1 });
+        run.child.send({});
+        run.child.send({});
+        await run.until('both reloads to fail', () => run.seen('reloadFailed').length === 2);
+        assert.deepEqual(run.seen('reloadFailed').map(({ message }) => message), [
+            'A reload is already running.',
+            'A reload needs 2 logins, and Discord allows 1 more today.'
+        ]);
+        assert.equal(run.discord.identifies.length, 2);
+    });
+
+    test('stopping the manager during a reload leaves nothing running', async (t) => {
+        const run = await launchClusters(t, 2);
+        run.child.send({});
+        await run.until('a replacement to log in', () => run.discord.identifies.length === 3);
+        run.child.kill('SIGTERM');
+        assert.deepEqual(await run.exited, [0, null]);
+        assert.equal(run.discord.open.size, 0, run.output());
+        assert.ok(run.seen('clientReady').every(({ pid }) => !isRunning(pid)));
+    });
+
+    test('SIGUSR2 reloads, a new cluster gets a free port, and a crash afterwards restarts it', async (t) => {
+        const base = 20_000 + (process.pid % 20_000);
+        const run = await launchClusters(t, 1, { BASE_PORT: String(base) });
+        run.child.kill('SIGUSR2');
+        await run.until('the new cluster', () => run.seen('clusterReady').length === 2);
+        assert.deepEqual(run.seen('ready').map(({ port }) => port), [base, base + 1]);
+        await run.until('the old cluster to stop', () => run.discord.open.size === 1);
+
+        process.kill(run.seen('ready')[1]!.pid, 'SIGKILL');
+        await run.until('the restart', () => run.seen('clusterReady').length === 3);
+        const commands = startCommands(run.discord, 1);
+        await sleep(200);
+        assertAnsweredOnce(run, await commands.stop());
+    });
+});

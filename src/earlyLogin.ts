@@ -1,5 +1,6 @@
 import { Events } from 'discord.js';
 
+import type { EventGate } from './eventGate';
 import type { Client } from 'discord.js';
 
 /**
@@ -12,25 +13,25 @@ import type { Client } from 'discord.js';
  *
  * Until seedcord calls `client.login()`, the client holds back every event it would emit. That call
  * then emits them in order and returns, so seedcord sees a normal, fast login and misses nothing.
+ *
+ * With `standby`, the login only emits what seedcord needs to start. The gate keeps the rest.
  */
-export async function connectEarly(client: Client, token: string, timeout: number): Promise<void> {
+export async function connectEarly(client: Client, gate: EventGate, token: string, timeout: number, standby: boolean): Promise<void> {
     const held: unknown[][] = [];
     const ready = Promise.withResolvers<void>();
 
-    // Own properties that shadow the prototype's methods, so deleting them restores the originals.
-    const restore = (): void => {
-        Reflect.deleteProperty(client, 'emit');
-        Reflect.deleteProperty(client, 'login');
-    };
     const login = client.login.bind(client);
-    client.emit = ((...event: unknown[]) => {
-        held.push(event);
-        if (event[0] === Events.ClientReady) ready.resolve();
-        return true;
-    }) as typeof client.emit;
+    // Own properties that shadow the prototype's methods, so deleting them restores the originals.
+    const restoreLogin = (): boolean => Reflect.deleteProperty(client, 'login');
+    gate.hold((emission) => {
+        held.push(emission);
+        if (emission[0] === Events.ClientReady) ready.resolve();
+    }, standby);
     client.login = async () => {
-        restore();
-        for (const event of held) Reflect.apply(client.emit, client, event);
+        restoreLogin();
+        if (standby) gate.standBy();
+        else gate.open();
+        for (const emission of held) Reflect.apply(client.emit, client, emission);
         return token;
     };
 
@@ -40,7 +41,8 @@ export async function connectEarly(client: Client, token: string, timeout: numbe
     try {
         await Promise.all([login(token), ready.promise]);
     } catch (error) {
-        restore();
+        restoreLogin();
+        gate.open();
         await client.destroy();
         throw error;
     } finally {
