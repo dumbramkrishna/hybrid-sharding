@@ -1,6 +1,6 @@
 {
-    "name": "@dumbramkrishna/hybrid-sharding",
-    "version": "0.1.1",
+    "name": "seedcord-plugin-sharding",
+    "version": "0.2.0",
     "description": "Run a seedcord gateway bot as clusters of shards with discord-hybrid-sharding",
     "keywords": [
         "seedcord",
@@ -32,9 +32,6 @@
     "files": [
         "dist"
     ],
-    "publishConfig": {
-        "registry": "https://npm.pkg.github.com"
-    },
     "engines": {
         "node": "^24.22.1 || >=26.12.1"
     },
@@ -42,7 +39,7 @@
     "scripts": {
         "build": "tsdown src/index.ts src/manager.ts --format esm --dts",
         "typecheck": "tsc",
-        "test": "pnpm run build && node --test --test-concurrency=4 \"test/*.test.mjs\"",
+        "test": "pnpm run build && node --test --test-concurrency=4 \"test/*.test.ts\"",
         "prepack": "pnpm run build",
         "docs:dev": "vitepress dev docs",
         "docs:build": "vitepress build docs",
@@ -63,6 +60,7 @@
         "@fontsource/bagel-fat-one": "^6.0.1",
         "@seedcord/gateway": "1.0.0",
         "@types/node": "^24",
+        "@types/ws": "8.18.2",
         "discord-component-embed": "^1.2.0",
         "discord.js": "^14.29.0",
         "envapt": "^9.2.0",
