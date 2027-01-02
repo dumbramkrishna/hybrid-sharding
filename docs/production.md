@@ -51,7 +51,7 @@ Wants=network-online.target
 [Service]
 User=bot
 WorkingDirectory=/srv/my-bot
-ExecStart=/usr/bin/node --env-file=.env cluster.mjs
+ExecStart=/usr/bin/node --env-file=.env cluster.ts
 ExecReload=/bin/kill -USR2 $MAINPID
 KillMode=mixed
 Restart=always
@@ -71,7 +71,7 @@ With `ExecReload`, `systemctl reload my-bot` starts a [rolling reload](./updatin
 Start the manager directly, so that it gets the signal and not a shell or a package manager:
 
 ```dockerfile
-CMD ["node", "cluster.mjs"]
+CMD ["node", "cluster.ts"]
 ```
 
 `docker stop` kills a container after 10 seconds, but a cluster may need up to 28. Give it longer with `docker stop -t 35`, or lower [`lifecycle.shutdownDeadline`](https://seedcord.org/guide/plugins/lifecycle/#the-shutdown-deadline) in your bot's config.

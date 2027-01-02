@@ -6,6 +6,10 @@ description: "What changed in each version of the plugin, and what to do when yo
 
 To get the latest version, run `pnpm update seedcord-plugin-sharding --latest` and restart the manager. A reload isn't enough for a new version of the plugin.
 
+## Planned
+
+- **Several machines.** Split one bot's shards over more than one server, and ask every cluster on all of them with `broadcastEval()`. For now, a bot's clusters all run on one machine.
+
 ## 0.2.2
 
 *January 1, 2027*

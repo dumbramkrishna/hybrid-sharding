@@ -26,7 +26,7 @@ Every cluster deploys your commands when it starts, and Discord limits global de
 
 ::: code-group
 
-```js [cluster.mjs]
+```ts [cluster.ts]
 const manager = createClusterManager('./dist/index.mjs', {
     totalShards: 'auto',
     shardsPerClusters: 8

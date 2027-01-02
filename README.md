@@ -83,8 +83,8 @@ export default seedcord.attach('sharding', HybridSharding);
 
 Put it next to `package.json`, outside `src`, so `seedcord build` leaves it alone:
 
-```js
-// cluster.mjs
+```ts
+// cluster.ts
 import { createClusterManager } from 'seedcord-plugin-sharding/manager';
 
 const manager = createClusterManager('./dist/index.mjs', {
@@ -104,7 +104,7 @@ Start the manager in place of the bot:
 ```sh
 pnpm seedcord codegen
 pnpm seedcord build
-node --env-file=.env cluster.mjs
+node --env-file=.env cluster.ts
 ```
 
 `seedcord dev` still runs the bot directly, as one process without clusters.

@@ -78,11 +78,11 @@ export default seedcord.attach('sharding', HybridSharding);
 
 ## Write a manager
 
-The manager starts your built bot several times. Put it next to `package.json`, outside `src`:
+The manager starts your built bot several times. Put it next to `package.json`, outside `src`. Node runs TypeScript directly, so this file needs no build step:
 
 ::: code-group
 
-```js [cluster.mjs]
+```ts [cluster.ts]
 import { createClusterManager } from 'seedcord-plugin-sharding/manager';
 
 const manager = createClusterManager('./dist/index.mjs', {
@@ -102,7 +102,7 @@ await manager.spawn();
 ```sh
 pnpm seedcord codegen
 pnpm seedcord build
-node --env-file=.env cluster.mjs
+node --env-file=.env cluster.ts
 ```
 
 Codegen types `this.core.sharding` in your handlers. Node loads `DISCORD_BOT_TOKEN` from your `.env`, and the manager passes it on.

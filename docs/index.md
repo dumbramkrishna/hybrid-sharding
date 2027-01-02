@@ -24,7 +24,7 @@ seedcord gives a bot 10 seconds to log in. Discord normally lets one shard in ev
 
 ## Two lines in your bot
 
-Spread `shardOptions()` into your client options and attach the plugin. One small file, `cluster.mjs`, starts the clusters. Your handlers stay as they are.
+Spread `shardOptions()` into your client options and attach the plugin. One small file, `cluster.ts`, starts the clusters. Your handlers stay as they are.
 
 [Set it up](./getting-started)
 
@@ -51,7 +51,7 @@ const seedcord = new Seedcord({
 export default seedcord.attach('sharding', HybridSharding);
 ```
 
-```js [cluster.mjs]
+```ts [cluster.ts]
 import {
     createClusterManager
 } from 'seedcord-plugin-sharding/manager';

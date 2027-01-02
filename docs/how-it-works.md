@@ -9,7 +9,7 @@ You don't need this page to use the plugin. It explains what happens when your c
 ## The pieces
 
 ```txt
-cluster.mjs (manager)
+cluster.ts (manager)
 ├─ cluster 0   dist/index.mjs   shards 0 to 7
 ├─ cluster 1   dist/index.mjs   shards 8 to 15
 └─ cluster 2   dist/index.mjs   shards 16 to 23

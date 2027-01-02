@@ -20,7 +20,7 @@ This is seedcord's own login limit, so the plugin isn't attached in the bot that
 
 ## A Token must be provided, when totalShards is set on auto
 
-The manager can't see `DISCORD_BOT_TOKEN`. It doesn't read `.env` by itself, so start it with `node --env-file=.env cluster.mjs`.
+The manager can't see `DISCORD_BOT_TOKEN`. It doesn't read `.env` by itself, so start it with `node --env-file=.env cluster.ts`.
 
 ## The port is already in use
 

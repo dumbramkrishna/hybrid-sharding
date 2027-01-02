@@ -23,7 +23,7 @@ pnpm seedcord build
 kill -USR2 <manager pid>
 ```
 
-If you use systemd, [`systemctl reload`](./production#systemd) does that for you. If you start the manager by hand, log `process.pid` in `cluster.mjs` to get its id.
+If you use systemd, [`systemctl reload`](./production#systemd) does that for you. If you start the manager by hand, log `process.pid` in `cluster.ts` to get its id.
 
 `clusterReady` fires again for each replacement, so the manager from the setup logs `Cluster 0 is ready`, then `Cluster 1 is ready`, and so on.
 
@@ -31,12 +31,12 @@ If you use systemd, [`systemctl reload`](./production#systemd) does that for you
 
 Windows doesn't have SIGUSR2. There, or to start a reload yourself, call `reload()` in the manager:
 
-```js
+```ts
 try {
     await manager.reload();
     console.log('Every cluster runs the new version');
 } catch (error) {
-    console.error('The reload stopped:', error.message);
+    console.error('The reload stopped:', error);
 }
 ```
 
@@ -66,7 +66,7 @@ When a reload stops halfway, the clusters before that point already run the new 
 
 A reload only replaces the clusters. Restart the manager after you change:
 
-- `cluster.mjs` or its options, including the number of shards
+- `cluster.ts` or its options, including the number of shards
 - the version of this plugin
 - your `.env`, because clusters get their environment from the manager
 - your Docker image, because a running container keeps its old files
