@@ -19,7 +19,9 @@ import { SlashHandler, SlashRoute } from '@seedcord/gateway';
 export class Stats extends SlashHandler<'stats'> {
     public async execute(): Promise<void> {
         await this.defer();
-        const counts = await this.core.sharding.broadcastEval((client) => client.guilds.cache.size);
+        const counts = await this.core.sharding.broadcastEval(
+            (client) => client.guilds.cache.size
+        );
         const servers = counts.reduce((sum, count) => sum + count, 0);
         await this.edit(`I'm in ${servers} servers.`);
     }

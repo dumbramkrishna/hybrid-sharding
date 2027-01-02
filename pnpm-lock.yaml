@@ -198,6 +198,9 @@ importers:
       '@fontsource-variable/jetbrains-mono':
         specifier: ^6.0.1
         version: 6.0.1
+      '@fontsource-variable/space-grotesk':
+        specifier: ^6.0.2
+        version: 6.0.2
       '@fontsource/bagel-fat-one':
         specifier: ^6.0.1
         version: 6.0.1
@@ -540,6 +543,9 @@ packages:
 
   '@fontsource-variable/jetbrains-mono@6.0.1':
     resolution: {integrity: sha512-pEUszzkFWBr/FrxImOcZTdfCiTFD1iZZzgQUfz78UpTJdCBpvJvixxseHjzBzlwPRW31JtKlJ8xT7jCurnUqOg==}
+
+  '@fontsource-variable/space-grotesk@6.0.2':
+    resolution: {integrity: sha512-B/2qx6F1pzgXU4BMWgTbX/dM9Na5NVTta/TjmTIKgRxkKZ883tGG2FhjIWxUQzii2hbRK8pWeqRAhk0RDEif6w==}
 
   '@fontsource/bagel-fat-one@6.0.1':
     resolution: {integrity: sha512-xCZfeAQYPfZaJkfEWliBnusmTdk5YRwzoZc55MSagQuAQDxmrDN9qaFQFL0qYiIVEHpLpr1PfuVaAtuSF5zGiQ==}
@@ -1931,6 +1937,8 @@ snapshots:
   '@fontsource-variable/figtree@6.0.0': {}
 
   '@fontsource-variable/jetbrains-mono@6.0.1': {}
+
+  '@fontsource-variable/space-grotesk@6.0.2': {}
 
   '@fontsource/bagel-fat-one@6.0.1': {}
 

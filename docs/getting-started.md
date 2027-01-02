@@ -52,7 +52,11 @@ Spread `shardOptions()` into your client options and attach `HybridSharding`:
 ```ts [src/bot.ts]
 import { Seedcord } from '@seedcord/gateway';
 import { GatewayIntentBits } from 'discord.js';
-import { clusterPort, HybridSharding, shardOptions } from 'seedcord-plugin-sharding';
+import {
+    clusterPort,
+    HybridSharding,
+    shardOptions
+} from 'seedcord-plugin-sharding';
 
 const seedcord = new Seedcord({
     bot: {
@@ -91,7 +95,9 @@ const manager = createClusterManager('./dist/index.mjs', {
     execArgv: ['--enable-source-maps']
 });
 
-manager.on('clusterReady', (cluster) => console.log(`Cluster ${cluster.id} is ready`));
+manager.on('clusterReady', (cluster) => {
+    console.log(`Cluster ${cluster.id} is ready`);
+});
 await manager.spawn();
 ```
 

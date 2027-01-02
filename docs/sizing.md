@@ -48,7 +48,10 @@ import { GatewayIntentBits, Options } from 'discord.js';
 
 clientOptions: {
     intents: [GatewayIntentBits.Guilds],
-    makeCache: Options.cacheWithLimits({ ...Options.DefaultMakeCacheSettings, MessageManager: 1 }),
+    makeCache: Options.cacheWithLimits({
+        ...Options.DefaultMakeCacheSettings,
+        MessageManager: 1
+    }),
     ...shardOptions()
 }
 ```

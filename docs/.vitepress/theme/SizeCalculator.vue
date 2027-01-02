@@ -22,7 +22,7 @@ const wait = computed(() => {
 </script>
 
 <template>
-    <div class="calculator">
+    <div class="calculator card">
         <div class="inputs">
             <label>Servers<input v-model="servers" type="number" min="1" step="1000" /></label>
             <label>Shards per cluster<input v-model="perCluster" type="number" min="1" /></label>
@@ -35,11 +35,10 @@ const wait = computed(() => {
 </template>
 
 <style scoped>
-.calculator { margin: 28px 0 36px; padding: 28px; border-radius: 28px; background: var(--vp-c-bg-soft); }
 .inputs { display: flex; flex-wrap: wrap; gap: 16px 20px; margin-bottom: 24px; }
 label { flex: 1 1 180px; font-weight: 600; }
-input { display: block; width: 100%; margin-top: 6px; padding: 10px 16px; border-radius: 999px; background: var(--vp-c-bg); font-size: 17px; font-variant-numeric: tabular-nums; }
+input { display: block; width: 100%; margin-top: 6px; padding: 9px 14px; border: 1px solid var(--line); border-radius: 3px; background: var(--vp-c-bg); font-size: 17px; font-variant-numeric: tabular-nums; }
 input:focus-visible { outline: 3px solid var(--vp-c-brand-1); outline-offset: 2px; }
 .calculator p { margin: 0; }
-.calculator .answer { margin-bottom: 4px; font-family: var(--font-display); font-size: 32px; line-height: 1.2; }
+.calculator .answer { margin-bottom: 4px; font-family: var(--font-display); font-size: 30px; font-weight: 600; line-height: 1.2; }
 </style>

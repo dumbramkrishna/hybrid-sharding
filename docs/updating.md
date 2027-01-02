@@ -6,6 +6,8 @@ description: "Reload your clusters one at a time to put a new version of your bo
 
 A rolling reload replaces your clusters one at a time. Each old cluster keeps answering until its replacement takes over, so your bot stays online.
 
+<HandoverTimeline />
+
 ## Before your first reload
 
 Set your bot's port with [`clusterPort()`](./getting-started#attach-the-plugin). A cluster and its replacement run side by side for a moment, so they can't share one.

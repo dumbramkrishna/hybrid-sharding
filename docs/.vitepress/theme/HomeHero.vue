@@ -1,38 +1,49 @@
 <script setup lang="ts">
 import { withBase } from 'vitepress';
+import { ref } from 'vue';
 
-import RindEdge from './RindEdge.vue';
+const install = 'pnpm add seedcord-plugin-sharding';
+const button = ref('Copy');
+async function copy(): Promise<void> {
+    // Browsers only allow this on a secure page.
+    button.value = await navigator.clipboard.writeText(install).then(() => 'Copied', () => "Can't copy");
+    setTimeout(() => (button.value = 'Copy'), 2000);
+}
 </script>
 
 <template>
     <header class="hero">
-        <div class="inside">
-            <div class="words">
-                <h1>Too many servers? Slice it.</h1>
-                <p>Discord makes big bots split up. This plugin cuts your seedcord bot into shards and spreads them over a few processes, without changing your handlers.</p>
-                <div class="links">
-                    <a class="main" :href="withBase('/getting-started')">Get started</a>
-                    <a :href="withBase('/how-it-works')">How it works</a>
-                </div>
+        <div class="words">
+            <h1>Too many servers? <em>Slice it.</em></h1>
+            <p>Discord makes big bots split up. This plugin cuts your <a href="https://seedcord.org">seedcord</a> bot into shards and spreads them over a few processes, without changing your handlers.</p>
+            <div class="install">
+                <code>{{ install }}</code>
+                <button class="plain" type="button" aria-live="polite" @click="copy">{{ button }}</button>
             </div>
-            <img :src="withBase('/mark.svg')" alt="" width="440" height="428" />
+            <div class="links">
+                <a class="push main" :href="withBase('/getting-started')">Get started</a>
+                <a class="push" :href="withBase('/how-it-works')">How it works</a>
+            </div>
         </div>
-        <RindEdge down />
+        <div class="melon"><img :src="withBase('/mark.svg')" alt="" width="440" height="428" /></div>
     </header>
 </template>
 
 <style scoped>
-.hero { background: #0e4029 url('./rind.svg') repeat-x center bottom / auto 100%; color: #f1f8e6; }
-.inside { display: grid; gap: 48px; align-items: center; max-width: 1180px; margin: 0 auto; padding: 56px 24px 40px; }
-h1 { font-family: var(--font-display); font-size: clamp(46px, 7.4vw, 92px); line-height: 0.98; text-wrap: balance; }
-.words p { max-width: 31em; margin: 24px 0 32px; font-size: 19px; line-height: 1.6; }
-.links { display: flex; flex-wrap: wrap; gap: 12px; }
-.links a { padding: 13px 26px; border-radius: 999px; background: #f1f8e6; color: #0e4029; font-weight: 700; transition: background 0.15s; }
-.links a:hover { background: #fff; }
-.links .main { background: #f24e35; color: #1f140c; }
-.links .main:hover { background: #ff6a52; }
-.links a:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
-.inside img { width: min(100%, 440px); height: auto; margin: 0 auto; }
-@media (max-width: 959px) { .inside img { width: 240px; } }
-@media (min-width: 960px) { .inside { grid-template-columns: 1.1fr 1fr; padding: 64px 32px 48px; } }
+.hero { display: grid; gap: 48px; align-items: center; max-width: 1180px; margin: 0 auto; padding: 48px 24px 56px; }
+.words { min-width: 0; }
+h1 { font-family: var(--font-display); font-size: clamp(44px, 6.6vw, 80px); font-weight: 600; line-height: 1; letter-spacing: -0.035em; text-wrap: balance; }
+h1 em { font-style: normal; color: var(--vp-c-brand-1); }
+.words p { max-width: 31em; margin: 24px 0 28px; font-size: 19px; line-height: 1.6; }
+.words p a { color: var(--link); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+.links { display: flex; flex-wrap: wrap; gap: 16px; }
+.install { display: flex; align-items: center; gap: 14px; width: fit-content; max-width: 100%; margin-bottom: 24px; padding: 5px 5px 5px 16px; border-radius: 3px; background: var(--seed); color: var(--pith); }
+.install code { overflow-x: auto; font-family: var(--vp-font-family-mono); font-size: 15px; white-space: nowrap; }
+.install button { flex: none; padding: 5px 14px; border-radius: 2px; background: #4b5343; font-size: 15px; font-weight: 700; }
+.install button:hover { background: #5d6454; }
+@media (max-width: 479px) { .install { padding-left: 12px; gap: 6px; } .install code { font-size: 12px; } .install button { padding: 5px 12px; } }
+.melon { display: grid; place-items: center; box-sizing: border-box; width: calc(100% - 10px); aspect-ratio: 1.25; border: 2px solid var(--line); background: #0e4029 url('./rind.svg') center / cover; box-shadow: 10px 10px 0 var(--rind); }
+.melon img { width: 74%; height: auto; }
+@media (max-width: 959px) { .melon { max-width: 440px; } }
+@media (min-width: 960px) { .hero { grid-template-columns: 1.15fr 1fr; padding: 72px 32px 88px; } }
 </style>

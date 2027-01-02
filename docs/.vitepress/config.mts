@@ -23,11 +23,16 @@ export default defineConfig({
         ],
         sidebar: [
             {
-                text: 'Guide',
+                text: 'Start',
                 items: [
                     { text: 'Getting started', link: '/getting-started' },
                     { text: 'Talking to every cluster', link: '/broadcasting' },
-                    { text: 'Choosing a size', link: '/sizing' },
+                    { text: 'Choosing a size', link: '/sizing' }
+                ]
+            },
+            {
+                text: 'Keep it running',
+                items: [
                     { text: 'Running in production', link: '/production' },
                     { text: 'Updating without downtime', link: '/updating' },
                     { text: 'Several machines', link: '/machines' }

@@ -12,7 +12,7 @@ description: Run a seedcord Discord bot as clusters of shards, and grow past 2,5
 
 <div class="row"><div>
 
-## Three shards don't fit
+## Three shards <em>don't fit</em>
 
 seedcord gives a bot 10 seconds to log in. Discord normally lets one shard in every 5, so the third one misses it. The plugin gives each cluster the time its shards need.
 
@@ -20,7 +20,7 @@ seedcord gives a bot 10 seconds to log in. Discord normally lets one shard in ev
 
 </div><LoginTimeline /></div>
 
-<div class="row flip"><div>
+<div class="band flip"><div class="row"><div>
 
 ## Two lines in your bot
 
@@ -65,11 +65,11 @@ await manager.spawn();
 
 :::
 
-</div></div>
+</div></div></div>
 
 <div class="row"><div>
 
-## Ask every cluster
+## Ask <em>every cluster</em>
 
 Each cluster only knows its own servers. Run a typed function on all of them, and get one answer from each. Without clusters it runs once, so `seedcord dev` keeps working.
 
@@ -87,25 +87,24 @@ const servers = counts.reduce((sum, count) => sum + count, 0);
 
 </div></div>
 
-<div class="row flip"><div>
+<div class="band night flip"><div class="row"><div>
 
-## Update while it's online
+## Update while <em>it's online</em>
 
 Clusters are replaced one at a time, and each old one keeps answering until the new one takes over. If the new version can't start, the old one stays.
 
 [Update without downtime](./updating)
 
-</div><div>
+</div><HandoverTimeline /></div></div>
 
-```sh
-pnpm seedcord build
-kill -USR2 <manager pid>
+<div class="row"><div>
 
-# Cluster 0 is ready
-# Cluster 1 is ready
-# Cluster 2 is ready
-```
+## Outgrow <em>one machine</em>
 
-</div></div>
+A small bridge splits your shards over several machines and lets them take turns to log in. Connect one more as a spare, and it takes over when another fails.
+
+[Use several machines](./machines)
+
+</div><MachineMap /></div>
 
 </div>

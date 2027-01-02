@@ -56,7 +56,9 @@ const manager = createClusterManager('./dist/index.mjs', {
     execArgv: ['--enable-source-maps']
 });
 
-manager.on('clusterReady', (cluster) => console.log(`Cluster ${cluster.id} is ready`));
+manager.on('clusterReady', (cluster) => {
+    console.log(`Cluster ${cluster.id} is ready`);
+});
 await manager.spawn();
 ```
 
@@ -88,7 +90,9 @@ bridge: {
 
 ## Keep a spare
 
-Connect more machines than `machines` says, and the extra ones wait. When a machine fails, a spare takes its shards.
+Connect more machines than `machines` says, and the extra ones wait. When a machine fails, a spare takes its shards. Try it:
+
+<MachineMap />
 
 | what happens | what the bridge does |
 | --- | --- |
