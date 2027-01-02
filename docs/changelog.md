@@ -8,7 +8,7 @@ To get the latest version, run `pnpm update seedcord-plugin-sharding --latest` a
 
 ## Planned
 
-- **Several machines.** Split one bot's shards over more than one server, and ask every cluster on all of them with `broadcastEval()`. For now, a bot's clusters all run on one machine.
+- **Several machines, built in.** `broadcastEval()` will ask every cluster on every machine, and machines will take turns logging in. Until then, you can [use discord-cross-hosting](./production#several-machines).
 
 ## 0.2.2
 

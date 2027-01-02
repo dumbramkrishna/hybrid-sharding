@@ -1,5 +1,5 @@
 ---
-description: "Handle cron jobs, shared data, ports, systemd, Docker, and crashes once your bot runs as clusters."
+description: "Handle cron jobs, shared data, ports, systemd, Docker, several machines, and crashes once your bot runs as clusters."
 ---
 
 # Running in production
@@ -77,6 +77,71 @@ CMD ["node", "cluster.ts"]
 `docker stop` kills a container after 10 seconds, but a cluster may need up to 28. Give it longer with `docker stop -t 35`, or lower [`lifecycle.shutdownDeadline`](https://seedcord.org/guide/plugins/lifecycle/#the-shutdown-deadline) in your bot's config.
 
 A new image needs a new container, so a rolling reload can't bring one in.
+
+## Several machines
+
+Once one machine is too small, [discord-cross-hosting](https://github.com/meister03/discord-cross-hosting) can split your shards over more of them. A small program, the bridge, tells each machine which shards to run.
+
+```sh
+pnpm add discord-cross-hosting
+```
+
+Start the bridge on one machine. Then start `cluster.ts` on each of them, in place of the one from the setup:
+
+::: code-group
+
+```ts [bridge.ts]
+import { Bridge } from 'discord-cross-hosting';
+
+const bridge = new Bridge({
+    port: 4444,
+    authToken: process.env.BRIDGE_TOKEN!,
+    token: process.env.DISCORD_BOT_TOKEN,
+    totalShards: 'auto',
+    shardsPerCluster: 8,
+    totalMachines: 2
+});
+await bridge.start();
+```
+
+```ts [cluster.ts]
+import { Client } from 'discord-cross-hosting';
+import { createClusterManager } from 'seedcord-plugin-sharding/manager';
+
+const bridge = new Client({
+    agent: 'bot',
+    host: '10.0.0.1', // the bridge's private address
+    port: 4444,
+    authToken: process.env.BRIDGE_TOKEN!
+});
+await bridge.connect();
+
+const { totalShards, shardList, clusterList } = await bridge.requestShardData();
+const manager = createClusterManager('./dist/index.mjs', {
+    totalShards,
+    shardList: shardList.flat(),
+    clusterList,
+    shardsPerClusters: shardList[0].length
+});
+// The cast is needed because its types expect an older discord-hybrid-sharding.
+bridge.listen(manager as never);
+await manager.spawn();
+```
+
+:::
+
+- **Start and reload one machine at a time.** They don't wait for each other, and Discord normally lets one shard log in every 5 seconds. Start the bridge about 5 seconds before the first one.
+- **Keep the bridge on a private network.** Anyone who has its token can run code in your bot.
+- **Leave its `rollingRestarts` off** and use [our reload](./updating).
+
+The plugin's own `broadcastEval()` only asks the clusters on the same machine. To ask all of them, use `Shard` from `discord-cross-hosting` in a handler:
+
+```ts
+const everywhere = new Shard(this.core.sharding.client as never);
+// One list per machine, with one result per cluster
+const counts = (await everywhere.broadcastEval('this.guilds.cache.size')) as number[][];
+const servers = counts.flat().reduce((sum, count) => sum + count, 0);
+```
 
 ## Crashes
 
