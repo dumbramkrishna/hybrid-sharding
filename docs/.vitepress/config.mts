@@ -29,7 +29,8 @@ export default defineConfig({
                     { text: 'Talking to every cluster', link: '/broadcasting' },
                     { text: 'Choosing a size', link: '/sizing' },
                     { text: 'Running in production', link: '/production' },
-                    { text: 'Updating without downtime', link: '/updating' }
+                    { text: 'Updating without downtime', link: '/updating' },
+                    { text: 'Several machines', link: '/machines' }
                 ]
             },
             {

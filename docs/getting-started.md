@@ -124,3 +124,4 @@ While you develop, keep using `seedcord dev`. It runs your bot as one process wi
 - [Choose how many shards](./sizing) each cluster gets
 - [Get ready for production](./production), with systemd or Docker
 - [Update without downtime](./updating)
+- [Use several machines](./machines)

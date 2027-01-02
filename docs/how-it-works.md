@@ -45,6 +45,14 @@ Commands and messages are matched by their id, and other events by their content
 
 If the old cluster crashes before the handover, nobody knows which events it finished. The replacement then only handles those from after the crash, so that nothing runs twice.
 
+## Sharing shards between machines
+
+The bridge splits the clusters into one equal part per machine. It gives each machine a part and a key that proves it, and every machine keeps a copy of the whole plan. If the bridge restarts, it has nothing saved, so it waits 10 seconds for machines that show their key before it gives out what's left.
+
+Machines and the bridge check on each other every 5 seconds. After 15 seconds of silence, the connection counts as lost.
+
+The connection is TLS with a key made from your secret, so a machine without it can't connect.
+
 ## Stopping once
 
 seedcord shuts down cleanly on the first signal, and a second one kills it halfway. Pressing Ctrl+C normally signals every process in the terminal, and the manager would then signal its clusters again.

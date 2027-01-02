@@ -56,6 +56,7 @@ When a reload stops halfway, the clusters before that point already run the new 
 
 ## What to plan for
 
+- **Several machines.** Each manager reloads its own clusters, so [go one machine at a time](./machines#update-your-bot).
 - **Memory.** You need room for one more cluster while a reload runs.
 - **Logins.** Every shard logs in again, and Discord normally allows 1,000 logins a day. The manager checks first, and won't start a reload that needs more than you have left.
 - **Two versions at once.** Both run until the reload is done, so a database change has to work with the old version too.

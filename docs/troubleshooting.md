@@ -42,6 +42,18 @@ Discord limits how often a bot can log in, normally to 1,000 times a day, and re
 
 You stopped the manager, or it crashed, before this cluster had finished logging in. If you stopped it, you can ignore this. Otherwise look for the manager's own error.
 
+## Can't reach the bridge at …
+
+The manager keeps trying, so start the bridge if it isn't running. Otherwise check the address, the port, and the firewall. If the connection closes right away, the two secrets probably differ.
+
+## The bridge has no shards for this machine yet
+
+As many machines as `machines` allows are already connected, so this one is [a spare](./machines#keep-a-spare). If it just replaced another one, the bridge may still be keeping the old one's shards for a minute.
+
+## This machine stops, because the bridge doesn't want it back
+
+It was cut off from the bridge, and another machine took its shards. It stops so that they don't run twice. Start it again and it becomes a spare.
+
 ## A variable is not defined in broadcastEval
 
 The function uses something from outside itself. Pass it through [`context`](./broadcasting#pass-values-in) instead.

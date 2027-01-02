@@ -6,9 +6,16 @@ description: "What changed in each version of the plugin, and what to do when yo
 
 To get the latest version, run `pnpm update seedcord-plugin-sharding --latest` and restart the manager. A reload isn't enough for a new version of the plugin.
 
-## Planned
+## 0.3.0
 
-- **Several machines, built in.** `broadcastEval()` will ask every cluster on every machine, and machines will take turns logging in. Until then, you can [use discord-cross-hosting](./production#several-machines).
+*January 2, 2027*
+
+**Added**
+
+- [Several machines](./machines). A small bridge splits your shards over them, and a spare can take over when one fails.
+- `broadcastEval()` asks every cluster on every machine, and machines take turns to log in.
+
+If your bot runs on one machine, you have nothing to change.
 
 ## 0.2.2
 

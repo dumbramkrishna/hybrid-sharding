@@ -38,6 +38,7 @@ flowchart LR
 - **Any number of shards per cluster.** On its own, seedcord stops a process whose shards take over 10 seconds to connect, which usually means three or more.
 - **Ask every cluster at once.** `broadcastEval` is typed, and it also works when you run the bot without clusters.
 - **Updates without downtime.** A rolling reload swaps clusters one at a time, and the old one keeps answering until the new one takes over.
+- **Several machines.** A small bridge splits your shards over them, and a spare takes over when one fails.
 - **Clean shutdowns.** Each cluster finishes its work before it stops, even if the manager crashes.
 - **Same bot in development.** `seedcord dev` runs it as one normal process.
 
@@ -130,7 +131,7 @@ const found = await this.core.sharding.broadcastEval(
 | member | what it is |
 | --- | --- |
 | `broadcastEval(fn, options)` | runs `fn` on every cluster and returns one result per cluster. Without clusters it runs once, locally |
-| `info` | this cluster's `id`, `count`, `shards`, and `totalShards`, or `null` without clusters |
+| `info` | this cluster's `id` and `shards`, the `count` of clusters on this machine, and the bot's `totalShards`, or `null` without clusters |
 | `isPrimary` | true on the cluster with shard 0, and without clusters |
 | `client` | the `ClusterClient` from discord-hybrid-sharding, or `null` without clusters |
 
@@ -157,6 +158,7 @@ seedcord.attach('sharding', HybridSharding, { loginTimeout: 60_000 });
 | `totalClusters` | one per CPU core | how many clusters to run, if you don't set `shardsPerClusters` |
 | `token` | `DISCORD_BOT_TOKEN` | the bot token, which `'auto'` needs |
 | `shutdownTimeout` | 30 seconds | how many milliseconds clusters get to stop before they're killed |
+| `bridge` | none | the bridge to connect to, for a bot on several machines |
 
 ## Update without downtime
 
@@ -168,6 +170,25 @@ kill -USR2 <manager pid>
 ```
 
 Each cluster gets a replacement that connects first and then takes over. If a replacement can't start, its old cluster keeps running and the reload stops. [Read what a reload needs and what it doesn't keep](https://dumbramkrishna.github.io/hybrid-sharding/updating).
+
+## Several machines
+
+Run a bridge on one machine:
+
+```ts
+// bridge.ts
+import { createBridge } from 'seedcord-plugin-sharding/bridge';
+
+await createBridge({
+    host: '10.0.0.1',
+    port: 4444,
+    secret: process.env.BRIDGE_SECRET!,
+    machines: 2,
+    shardsPerClusters: 8
+});
+```
+
+Then set `bridge: { host, port, secret }` in each machine's `cluster.ts`, in place of `totalShards` and `shardsPerClusters`. Keep the bridge on a private network, because its secret lets someone run code in your bot. [Read how to set it up](https://dumbramkrishna.github.io/hybrid-sharding/machines).
 
 ## What to watch for
 

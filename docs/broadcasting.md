@@ -8,7 +8,7 @@ Each cluster only knows its own servers. To get an answer for the whole bot, ask
 
 ## Count every server
 
-`this.core.sharding` is the plugin, under the key you attached it with. `broadcastEval()` runs your function on every cluster and returns one result from each:
+`this.core.sharding` is the plugin, under the key you attached it with. `broadcastEval()` runs your function on every cluster, also on [other machines](./machines), and returns one result from each:
 
 ::: code-group
 
@@ -59,6 +59,6 @@ One thing to watch for: a function that wrongly uses an outside variable still w
 | member | what it is |
 | --- | --- |
 | `broadcastEval(fn, options)` | runs `fn` on every cluster. `options` takes `context` and a `timeout` in milliseconds |
-| `info` | this cluster's `id`, `count`, `shards`, and `totalShards`, or `null` without clusters |
+| `info` | this cluster's `id` and `shards`, the `count` of clusters on this machine, and the bot's `totalShards`, or `null` without clusters |
 | `isPrimary` | true on the cluster with shard 0, and without clusters |
 | `client` | the discord-hybrid-sharding [`ClusterClient`](https://github.com/meister03/discord-hybrid-sharding), or `null` without clusters |
