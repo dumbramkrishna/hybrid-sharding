@@ -41,10 +41,14 @@ try {
 const { info, isPrimary } = bot.sharding;
 say('ready', { primary: isPrimary, id: info?.id ?? null, port: BASE_PORT ? clusterPort(Number(BASE_PORT)) : null });
 
-if (process.env.BROADCAST && (info?.id ?? 0) === Number(process.env.BROADCAST)) {
+async function broadcast(): Promise<void> {
     const results = await bot.sharding.broadcastEval(
         (client, { add }) => ({ shards: [...client.ws.shards.keys()], sum: 1 + add }),
         { context: { add: 2 } }
     );
     say('broadcast', { results });
 }
+if (process.env.BROADCAST && (info?.id ?? 0) === Number(process.env.BROADCAST)) await broadcast();
+process.on('message', (message) => {
+    if (message === 'broadcast') broadcast().catch((error: Error) => say('broadcastFailed', { message: error.message }));
+});

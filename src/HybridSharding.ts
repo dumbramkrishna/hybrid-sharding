@@ -103,8 +103,8 @@ export class HybridSharding extends Plugin {
         process.once('disconnect', this.#onManagerGone);
         if (!process.connected) this.#onManagerGone();
 
-        const { id, count, shards } = this.info;
-        this.logger.info(`Connecting cluster ${id + 1} of ${count} with shards ${shards.join(', ')}`);
+        const { id, shards } = this.info;
+        this.logger.info(`Connecting cluster ${id} with shards ${shards.join(', ')}`);
         this.#client = new ClusterClient<Client>(client);
         try {
             await connectEarly(client, this.#gate, botToken, {

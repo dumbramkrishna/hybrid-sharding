@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 import { startTestDiscord } from './testDiscord.ts';
 
+import type { TestDiscord } from './testDiscord.ts';
 import type { TestContext } from 'node:test';
 
 // Shaped like a real token, which seedcord checks, but built here so it's plainly not one.
@@ -22,14 +23,15 @@ export interface Said {
     shards: number;
 }
 
-/** Runs a fixture against its own test Discord server and stops everything after the test. */
+/** Runs a fixture and stops everything after the test. It gets its own test Discord server, unless it shares one. */
 export async function launch(
     t: TestContext,
     script: 'bot' | 'manager',
     env: Record<string, string>,
-    discordOptions?: Parameters<typeof startTestDiscord>[0]
+    discordOptions?: Parameters<typeof startTestDiscord>[0],
+    shared?: TestDiscord
 ) {
-    const discord = await startTestDiscord(discordOptions);
+    const discord = shared ?? (await startTestDiscord(discordOptions));
     const child = spawn(process.execPath, [fileURLToPath(new URL(`fixtures/${script}.ts`, import.meta.url))], {
         env: { ...process.env, DISCORD_BOT_TOKEN: TOKEN, DISCORD_API: discord.api, ...env },
         // The bot would take the channel as a sign that a manager started it.
@@ -61,7 +63,7 @@ export async function launch(
             } catch {}
         }
         if (child.exitCode === null) child.kill('SIGKILL');
-        discord.close();
+        if (!shared) discord.close();
     });
     return { discord, child, exited, seen, until, output: (): string => output };
 }

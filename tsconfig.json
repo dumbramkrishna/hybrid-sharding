@@ -15,7 +15,8 @@
         "verbatimModuleSyntax": true,
         "paths": {
             "seedcord-plugin-sharding": ["./src/index.ts"],
-            "seedcord-plugin-sharding/manager": ["./src/manager.ts"]
+            "seedcord-plugin-sharding/manager": ["./src/manager.ts"],
+            "seedcord-plugin-sharding/bridge": ["./src/bridge.ts"]
         }
     },
     "include": ["src", "test"]

@@ -5,7 +5,7 @@ import { GENERATION_ENV } from './messages';
 export interface ClusterInfo {
     /** This cluster's id, starting at 0. */
     id: number;
-    /** How many clusters the manager runs. */
+    /** How many clusters run on this machine. */
     count: number;
     /** The shard ids this cluster connects. */
     shards: number[];
